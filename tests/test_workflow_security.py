@@ -180,6 +180,13 @@ class WorkflowStructureTests(unittest.TestCase):
         self.assertIn('if: always()', self.security)
         self.assertIn('retention-days:', self.security)
 
+    def test_security_collects_both_reports_without_ignoring_either_failure(self):
+        self.assertNotIn('continue-on-error:', self.security)
+        self.assertIn('id: archives', self.security)
+        self.assertIn("!cancelled() && steps.archives.outcome == 'success' && steps.scanner.outcome == 'success'", self.security)
+        self.assertIn('exit "$status"', self.security)
+        self.assertNotIn('scripts/advisory_check.py ||', self.security)
+
     def test_publish_is_typed_false_by_default_and_requires_true(self):
         self.assertRegex(self.release, r'publish:\s*\n\s+description:')
         self.assertRegex(self.release, r'type:\s*boolean')

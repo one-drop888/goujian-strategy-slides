@@ -86,6 +86,7 @@ jobs:
           "$SCANNER_PYTHON" -m unittest tests.test_pdf_structural_review -v
 
       - name: Build the actual runtime and source archives
+        id: archives
         run: |
           set -euo pipefail
           mkdir -p dist out/security-gate
@@ -160,6 +161,9 @@ jobs:
             --out out/security-gate/advisory/osv-check.json
 
       - name: Scan the actual archives through the shared gate
+        # Collect independent package evidence even on an advisory failure.
+        # Neither check can turn the other's failure into success.
+        if: "!cancelled() && steps.archives.outcome == 'success' && steps.scanner.outcome == 'success'"
         run: |
           set -euo pipefail
           status=0

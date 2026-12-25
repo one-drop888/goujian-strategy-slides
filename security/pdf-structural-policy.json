@@ -11,8 +11,8 @@
   },
   "checker": {
     "path": "scripts/pdf_structural_check.py",
-    "version": "1.0.0",
-    "sha256": "f55536fe1f3823a183463e8cbe4f22e30930e8bdc2934a72267af8c384c7b66e"
+    "version": "1.0.1",
+    "sha256": "187ec0880c6992db96b28803058a36c1618e38679dfed1e34394874c12b2902b"
   },
   "parser": {
     "package": "pypdf",

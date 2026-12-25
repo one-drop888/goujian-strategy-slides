@@ -70,6 +70,12 @@ REQUIRED_CHECKS = (
 PDF_RULE_ID = 'PDF_STRUCTURAL_THREAT'
 PDF_POLICY_ID = 'PDF_STRUCTURAL_OPENACTION_XYZ_LOCAL_PAGE_V1'
 PDF_REQUIRED_KEYWORDS = {'/OpenAction': 1}
+
+
+def exact_pdf_keywords(value):
+    # Python treats True and 1.0 as equal to 1. The PDF exception is narrower.
+    return (isinstance(value, dict) and set(value) == {'/OpenAction'}
+            and type(value['/OpenAction']) is int and value['/OpenAction'] == 1)
 PDF_POLICY_STATUSES = {'PENDING_CODEX_REVIEW', 'APPROVED'}
 PDF_CHECKER_REL = 'scripts/pdf_structural_check.py'
 PDF_REQUIRED_CHECKS = frozenset({
@@ -360,7 +366,7 @@ def load_pdf_policy(path, config):
     if not isinstance(binding, dict) \
             or binding.get('rule_id') != PDF_RULE_ID \
             or binding.get('severity') != 'HIGH' \
-            or binding.get('metadata_detected_keywords') != PDF_REQUIRED_KEYWORDS:
+            or not exact_pdf_keywords(binding.get('metadata_detected_keywords')):
         fail('INVALID_PDF_POLICY',
              'PDF policy rule binding is not the exact PDF_STRUCTURAL_THREAT/HIGH/OpenAction rule')
     checker = policy.get('checker')
@@ -1317,12 +1323,12 @@ def count_severities(findings):
 def select_pdf_findings(findings, root):
     eligible = []
     by_path = {}
-    for finding in findings:
+    for finding_index, finding in enumerate(findings):
         metadata = finding.get('metadata')
         keywords = metadata.get('detected_keywords') if isinstance(metadata, dict) else None
         if finding.get('rule_id') != PDF_RULE_ID \
                 or str(finding.get('severity', '')).upper() != 'HIGH' \
-                or keywords != PDF_REQUIRED_KEYWORDS:
+                or not exact_pdf_keywords(keywords):
             continue
         if finding.get('line_number') is not None:
             fail('PDF_ELIGIBLE_LOCATION',
@@ -1340,7 +1346,8 @@ def select_pdf_findings(findings, root):
         if previous is not None and previous['file_sha256'] != file_sha:
             fail('PDF_TARGET_DRIFT', f'two different bytes for eligible PDF {relative}')
         entry = {
-            'finding_id': finding.get('id') or 'unknown',
+            'finding_index': finding_index,
+            'finding_id': finding.get('id'),
             'path': relative,
             'file_sha256': file_sha,
             'line': None,
@@ -1365,7 +1372,7 @@ def validate_pdf_facts(facts, policy, expected_sha, config):
             or recorded_policy.get('sha256') != policy['sha256'] \
             or recorded_policy.get('rule_id') != policy['rule_id'] \
             or recorded_policy.get('severity') != policy['severity'] \
-            or recorded_policy.get('metadata_detected_keywords') != policy['keywords']:
+            or not exact_pdf_keywords(recorded_policy.get('metadata_detected_keywords')):
         fail('PDF_POLICY_MISMATCH', 'PDF facts were produced under a different policy')
     recorded_checker = facts.get('checker') or {}
     if recorded_checker.get('name') != PDF_CHECKER_REL \
@@ -1621,6 +1628,7 @@ def run_pdf_structural_review(target, findings, config, policy, evidence_dir, wo
             report['reason'] = 'FACTS_ERROR'
             for entry in entries:
                 report['items'].append({
+                    'finding_index': entry['finding_index'],
                     'finding_id': entry['finding_id'],
                     'path': relative,
                     'pdf_sha256': entry['file_sha256'],
@@ -1637,6 +1645,7 @@ def run_pdf_structural_review(target, findings, config, policy, evidence_dir, wo
             decision = 'BLOCKED'
         for entry in entries:
             report['items'].append({
+                'finding_index': entry['finding_index'],
                 'finding_id': entry['finding_id'],
                 'path': relative,
                 'pdf_sha256': entry['file_sha256'],
@@ -1671,13 +1680,32 @@ def run_pdf_structural_review(target, findings, config, policy, evidence_dir, wo
     return report
 
 
+def pdf_review_bindings(summaries, review):
+    # Findings and summaries preserve the raw report order. Scanner IDs may
+    # repeat, even for distinct rules or metadata on one file.
+    if not isinstance(summaries, list) or not isinstance(review.get('items'), list):
+        fail('PDF_REVIEW_MISMATCH', 'missing finding or review items')
+    seen = set()
+    for item in review['items']:
+        index = item.get('finding_index')
+        if not pdf_int(index) or index >= len(summaries) or index in seen:
+            fail('PDF_REVIEW_MISMATCH', 'invalid or duplicate raw finding index')
+        seen.add(index)
+        summary = summaries[index]
+        if (not isinstance(summary, dict) or summary.get('finding_id') != item.get('finding_id')
+                or summary.get('path') != item.get('path')
+                or summary.get('file_sha256') != item.get('pdf_sha256')
+                or summary.get('rule_id') != PDF_RULE_ID
+                or summary.get('severity') != 'HIGH' or summary.get('line') is not None):
+            fail('PDF_REVIEW_MISMATCH', 'PDF review does not bind to the exact HIGH finding')
+        yield index, summary, item
+
+
 def apply_pdf_review(summaries, review):
-    by_key = {(item['finding_id'], item['path']): item for item in review['items']}
     adjudicated = 0
-    for summary in summaries:
-        item = by_key.get((summary.get('finding_id'), summary.get('path')))
-        if not item:
-            continue
+    for _, summary, item in pdf_review_bindings(summaries, review):
+        if summary.get('classification') != 'blocking-unreviewed':
+            fail('PDF_REVIEW_MISMATCH', 'PDF exception requires an unreviewed blocking finding')
         summary['pdf_structural_review'] = {
             'eligible': True,
             'policy_id': review['policy']['id'],
@@ -1700,6 +1728,8 @@ def apply_pdf_review(summaries, review):
                 'Raw HIGH retained. Deterministic structural checker plus the tracked, '
                 'independently approved policy proved the exact benign /OpenAction shape '
                 'and the absence of executable actions in the full parsed object graph.')
+    if adjudicated != review['adjudicated']:
+        fail('PDF_REVIEW_MISMATCH', 'adjudication count does not match PDF review')
     return adjudicated
 
 
@@ -1719,7 +1749,7 @@ def compare_pdf_reviews(artifact_dir, recomputed_dir, recorded, recomputed):
         if recorded.get(field) != recomputed.get(field):
             fail('PDF_REVIEW_MISMATCH', f'recomputed PDF review differs: {field}')
     for section in PDF_REVIEW_SECTIONS:
-        if recorded.get(section) != recomputed.get(section):
+        if json.dumps(recorded.get(section), sort_keys=True) != json.dumps(recomputed.get(section), sort_keys=True):
             fail('PDF_REVIEW_MISMATCH', f'recomputed PDF review differs: {section}')
     recorded_items = recorded.get('items')
     recomputed_items = recomputed.get('items')
@@ -1729,8 +1759,8 @@ def compare_pdf_reviews(artifact_dir, recomputed_dir, recorded, recomputed):
     if recomputed.get('blocking') != 0:
         fail('PDF_REVIEW_MISMATCH', 'recomputed PDF review still has blocking findings')
     for old, new in zip(recorded_items, recomputed_items):
-        for field in ('finding_id', 'path', 'pdf_sha256', 'decision', 'facts_sha256'):
-            if old.get(field) != new.get(field):
+        for field in ('finding_index', 'finding_id', 'path', 'pdf_sha256', 'decision', 'facts_sha256'):
+            if type(old.get(field)) is not type(new.get(field)) or old.get(field) != new.get(field):
                 code = 'PDF_FACTS_MISMATCH' if field in ('pdf_sha256', 'facts_sha256') \
                     else 'PDF_REVIEW_MISMATCH'
                 fail(code, f'PDF review item differs in {field}')
@@ -1761,11 +1791,9 @@ def compare_pdf_summaries(recorded_findings, review):
     summaries = recorded_findings.get('items')
     if not isinstance(summaries, list):
         fail('INVALID_RECEIPT', 'receipt finding items are missing')
-    by_key = {(item['finding_id'], item['path']): item for item in review['items']}
-    for summary in summaries:
-        item = by_key.get((summary.get('finding_id'), summary.get('path')))
-        if item is None:
-            continue
+    bound = set()
+    for index, summary, item in pdf_review_bindings(summaries, review):
+        bound.add(index)
         evidence = summary.get('pdf_structural_review')
         if not isinstance(evidence, dict):
             fail('PDF_REVIEW_MISMATCH', 'eligible finding lacks its PDF review record')
@@ -1783,6 +1811,10 @@ def compare_pdf_summaries(recorded_findings, review):
         if not expected_blocking and summary.get('classification') != \
                 'adjudicated-structural-safe':
             fail('PDF_REVIEW_MISMATCH', 'adjudicated finding is not labeled as such')
+    for index, summary in enumerate(summaries):
+        if index not in bound and ('pdf_structural_review' in summary
+                or summary.get('classification') == 'adjudicated-structural-safe'):
+            fail('PDF_REVIEW_MISMATCH', 'ineligible finding carries PDF exception evidence')
 
 
 def scan_command(args):
@@ -1939,7 +1971,9 @@ def scan_command(args):
         pdf_review = run_pdf_structural_review(
             target, validated['findings'], config, pdf_policy, out_dir, work_root)
         adjudicated = apply_pdf_review(summaries, pdf_review)
-        effective_blocking = max(0, len(blocking) - adjudicated)
+        effective_blocking = len(blocking) - adjudicated
+        if effective_blocking < 0:
+            fail('PDF_REVIEW_MISMATCH', 'adjudication count exceeds blocking finding count')
         receipt['pdf_structural_review'] = pdf_review
         receipt['checks']['pdf_structural_review'] = {
             'status': 'PASS' if pdf_review['status'] == 'PASS' else 'FAIL',
@@ -2211,7 +2245,9 @@ def verify_command(args):
         pdf_review = run_pdf_structural_review(
             target, validated['findings'], config, pdf_policy, pdf_evidence, work_root)
         adjudicated = apply_pdf_review(summaries, pdf_review)
-        effective_blocking = max(0, len(blocking) - adjudicated)
+        effective_blocking = len(blocking) - adjudicated
+        if effective_blocking < 0:
+            fail('PDF_REVIEW_MISMATCH', 'adjudication count exceeds blocking finding count')
         if pdf_review['status'] == 'PENDING':
             fail('PDF_POLICY_PENDING',
                  'eligible PDF findings require the independently approved PDF policy')
@@ -2221,6 +2257,8 @@ def verify_command(args):
         compare_pdf_reviews(artifact_dir, pdf_evidence,
                             receipt.get('pdf_structural_review'), pdf_review)
         compare_pdf_summaries(receipt.get('findings') or {}, pdf_review)
+        if receipt.get('findings', {}).get('items') != summaries:
+            fail('FINDINGS_MISMATCH', 'ordered finding summaries differ from recomputation')
         counts = count_severities(validated['findings'])
         recorded_findings = receipt.get('findings', {})
         if recorded_findings.get('total') != len(summaries) \

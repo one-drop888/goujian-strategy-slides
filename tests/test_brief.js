@@ -172,7 +172,12 @@ test('two allocation methods use the same cities, history, total and summary',()
     [(s)=>s.slides[1].rows[1][1]++,/Reconcile total/],
     [(s)=>s.slides[0].rows[1][2]=5,/Inconsistent comparison/],
     [(s,b)=>delete b.sources[0].reason,/Resolve source conflict/],
-    [(s)=>s.slides[0].title='分配背景',/Opening request missing/]
+    [(s)=>s.slides[0].title='分配背景',/Opening request missing/],
+    [(s)=>s.slides[0].title=s.slides[0].title.replace('10%','20%'),/Constraint changed/],
+    [(s)=>s.slides[1].title=s.slides[1].title.replace('10%','20%'),/Constraint changed/],
+    [(s)=>s.slides[2].title=s.slides[2].title.replace('15 台','25 台'),/Constraint changed/],
+    [(s)=>s.slides[2].rows[1].splice(1,2,600,400),/Constraint changed/],
+    [(s)=>s.slides[1].rows[2][3]++,/Constraint changed/]
   ]) {
     const s=structuredClone(spec), b=structuredClone(brief);
     change(s,b);

@@ -1,0 +1,41 @@
+{
+  "audience":"经营决策层（模拟）",
+  "mode":"decision",
+  "decision_id":"choose",
+  "ask":"请确认采用方案 A",
+  "ask_pointer":"/title",
+  "max_pages":3,
+  "pages":[
+    {"slide":1,"topic":"分配建议","adds":"比较两市增量及主要风险"},
+    {"slide":2,"topic":"分配测算","adds":"按同期交付分配所需增幅"},
+    {"slide":3,"topic":"分配测算","adds":"均分对乙市交付的额外要求"}
+  ],
+  "constraints":[{"label":"核定总目标","pointer":"/slides/0/rows/0/1","expected":110}],
+  "comparisons":[
+    ["/slides/1/rows/0","/slides/2/rows/0"],
+    ["/slides/0/rows/0/1","/slides/0/rows/1/1","/slides/1/rows/1/3","/slides/2/rows/2/3"],
+    ["/slides/0/rows/0/2","/slides/1/rows/2/1"],
+    ["/slides/0/rows/0/3","/slides/1/rows/2/2"],
+    ["/slides/0/rows/1/2","/slides/2/rows/3/1"],
+    ["/slides/0/rows/1/3","/slides/2/rows/3/2"]
+  ],
+  "totals":[
+    {"unit":"台","period":"本期","parts":["/slides/1/rows/1/1","/slides/1/rows/1/2"],"total":"/slides/1/rows/1/3"},
+    {"unit":"台","period":"本期","parts":["/slides/2/rows/2/1","/slides/2/rows/2/2"],"total":"/slides/2/rows/2/3"},
+    {"unit":"台","period":"同期交付加本期增量","parts":["/slides/1/rows/0/1","/slides/1/rows/2/1"],"total":"/slides/1/rows/1/1"},
+    {"unit":"台","period":"同期交付加本期增量","parts":["/slides/1/rows/0/2","/slides/1/rows/2/2"],"total":"/slides/1/rows/1/2"},
+    {"unit":"台","period":"同期交付加本期增量","parts":["/slides/2/rows/0/1","/slides/2/rows/3/1"],"total":"/slides/2/rows/2/1"},
+    {"unit":"台","period":"同期交付加本期增量","parts":["/slides/2/rows/0/2","/slides/2/rows/3/2"],"total":"/slides/2/rows/2/2"}
+  ],
+  "sources":[{"metric":"乙市同期交付","period":"上年同期","unit":"台","pointer":"/slides/1/rows/0/2","observations":[{"id":"draft","value":39},{"id":"final","value":40}],"selected":"final","reason":"模拟终版已计入截止日补录的一台交付"}],
+  "options":{
+    "baseline":"上年同期交付",
+    "sample":["口径（台）","甲市","乙市","合计"],
+    "recommended":"A",
+    "rationale":"乙市承接能力尚未验证，建议先让两市按同一增幅承接。",
+    "alternatives":[
+      {"id":"A","slide":2,"claim_id":"history","basis":"同期交付","benefit":"两市增幅相同","risk":"低估乙市潜力","labels":"/slides/1/headers","benchmark":"/slides/1/rows/0/0"},
+      {"id":"B","slide":3,"claim_id":"market","basis":"两市市场容量相同","benefit":"覆盖乙市机会","risk":"交付能力待验证","labels":"/slides/2/headers","benchmark":"/slides/2/rows/0/0"}
+    ]
+  }
+}

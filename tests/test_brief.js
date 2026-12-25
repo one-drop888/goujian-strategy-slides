@@ -160,3 +160,24 @@ test('review blocks duplicate pages before loading the renderer',async()=>{
     assert.equal(fs.existsSync(out+'.scene.json'),false);
   } finally {fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('two allocation methods use the same cities, history, total and summary',()=>{
+  const spec=require('../docs/examples/decision/allocation.json');
+  const brief=require('../docs/examples/decision/brief.json');
+  assert.equal(review(spec,brief).status,'CHECKED');
+  for (const [change,expected] of [
+    [(s)=>s.slides[2].headers.splice(1,2,'乙市','甲市'),/Different sample/],
+    [(s)=>s.slides[1].rows[0][0]='战区自报',/Different sample or benchmark/],
+    [(s)=>s.slides[2].rows[0][1]++,/Inconsistent comparison/],
+    [(s)=>s.slides[1].rows[1][1]++,/Reconcile total/],
+    [(s)=>s.slides[0].rows[1][2]=5,/Inconsistent comparison/],
+    [(s,b)=>delete b.sources[0].reason,/Resolve source conflict/],
+    [(s)=>s.slides[0].title='分配背景',/Opening request missing/]
+  ]) {
+    const s=structuredClone(spec), b=structuredClone(brief);
+    change(s,b);
+    const result=review(s,b);
+    assert.equal(result.status,'FAIL');
+    assert.match(result.errors.join('\n'),expected);
+  }
+});

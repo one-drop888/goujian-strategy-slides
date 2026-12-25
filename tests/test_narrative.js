@@ -108,3 +108,25 @@ for (const [title,headline,category,basis,measure,rows] of briefingCases) {
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
  });
 }
+
+test('allocation walkthrough builds ordered native tables without private source decisions',async()=>{
+ const {runBrief}=require('../core/semantics/narrative'), JSZip=require('jszip');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gj-allocation-'));
+ try {
+  const files=['allocation.json','brief.json'].map(name=>path.resolve(__dirname,'../docs/examples/decision',name));
+  const out=path.join(dir,'allocation.pptx');
+  const report=await runBrief([...files,'--out',out]);
+  assert.equal(report.status,'CHECKED');
+  const zip=await JSZip.loadAsync(fs.readFileSync(out));
+  assert.equal(zip.file(/^ppt\/slides\/slide\d+\.xml$/).length,3);
+  for (const [i,slide] of require(files[0]).slides.entries()) {
+   const xml=await zip.file('ppt/slides/slide'+(i+1)+'.xml').async('string');
+   const cells=[...xml.matchAll(/<a:tc(?: [^>]*)?>([\s\S]*?)<\/a:tc>/g)].map(m=>
+    [...m[1].matchAll(/<a:t(?: [^>]*)?>([^<]*)<\/a:t>/g)].map(t=>t[1]).join(''));
+   assert.deepEqual(cells,[...slide.headers,...slide.rows.flat()].map(String));
+  }
+  const reason=require(files[1]).sources[0].reason;
+  for(const part of zip.file(/\.xml$/)) assert(!(await part.async('string')).includes(reason));
+  assert(!fs.readFileSync(out+'.scene.json','utf8').includes(reason));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

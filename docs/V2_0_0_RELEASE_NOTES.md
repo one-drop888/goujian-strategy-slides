@@ -15,3 +15,14 @@ node core/semantics/narrative.js spec.json brief.json --out out/review.pptx
 ## Scope and verification
 
 The optional reviewed build uses the same native PPTX renderer. Keep the brief and terminal output private. Verify factual accuracy, readability and audience fit independently. The comparison suite retains historical contracts and checks the installed candidate against the published 1.3.2 Runtime ZIP. A version string in source does not prove publication or enterprise approval. Use the release page to identify published artifacts.
+
+## 试跑两市目标分配
+
+源码仓库提供一份[三页模拟稿](examples/decision/allocation.json)和[复核要求](examples/decision/brief.json)。在源码根目录完成依赖安装后执行以下命令。实际使用时请将私有资料保存在仓库之外。
+
+```bash
+mkdir -p out
+node core/semantics/narrative.js docs/examples/decision/allocation.json docs/examples/decision/brief.json --out out/allocation.pptx
+```
+
+首页建议两市按同期交付占比分配 110 台，后两页分别核对按交付占比和市场容量分配的结果。两种分法下，乙市分别需要增加 4 台和 15 台。表头顺序、同期实绩、总量及各市增量均绑定到实际单元格。将第三页的甲市与乙市表头互换，复核应返回 2。请用新输出路径试验，以免把旧文件误认为本次生成结果。交付能力和推荐理由仍需业务人员判断。

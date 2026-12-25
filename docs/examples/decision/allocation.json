@@ -1,0 +1,50 @@
+{
+  "title": "两市销售目标分配（模拟）",
+  "slides": [
+    {
+      "type": "table",
+      "title": "请确认采用方案 A，两市均增长 10%",
+      "columnWidths": [0.21, 0.18, 0.13, 0.13, 0.35],
+      "headers": ["分配依据", "总目标（台）", "甲市增量", "乙市增量", "主要风险"],
+      "rows": [
+        ["A  同期交付", 110, 6, 4, "可能低估乙市潜力"],
+        ["B  市场容量", 110, -5, 15, "乙市交付能力待核实"]
+      ]
+    },
+    {
+      "type": "table",
+      "title": "方案 A 按同期交付占比分配，两市各增长 10%",
+      "headers": ["口径（台）", "甲市", "乙市", "合计"],
+      "rows": [["上年同期交付", 60, 40, 100], ["本期目标", 66, 44, 110], ["增量", 6, 4, 10]]
+    },
+    {
+      "type": "table",
+      "title": "方案 B 按市场容量均分，乙市需多交付 15 台",
+      "headers": ["口径（台）", "甲市", "乙市", "合计"],
+      "rows": [["上年同期交付", 60, 40, 100], ["市场容量", 500, 500, 1000], ["本期目标", 55, 55, 110], ["增量", -5, 15, 10]]
+    }
+  ],
+  "narrative": {
+    "objective": "将两市合计 110 台目标分解到城市",
+    "decisions": [{"id":"choose","question":"在乙市交付能力未验证前，是否按同期交付占比分配？","claim_ids":["recommend"]}],
+    "claims": [
+      {"id":"recommend","kind":"RECOMMENDATION","text":"建议采用方案 A，待核实乙市承接能力后再调整。","evidence_ids":["summary"]},
+      {"id":"history","kind":"CALCULATION","text":"同期交付比例为 6 比 4，两市目标分别为 66 台和 44 台。","evidence_ids":["a"]},
+      {"id":"market","kind":"CALCULATION","text":"市场容量相同，均分后乙市增量为 15 台。","evidence_ids":["b"]}
+    ],
+    "evidence": [
+      {"id":"summary","source_id":"synthetic-comparison","bindings":[{"slide":1,"pointer":"/rows/0"},{"slide":1,"pointer":"/rows/1"}]},
+      {"id":"a","source_id":"synthetic-deliveries","bindings":[{"slide":2,"pointer":"/rows/0"},{"slide":2,"pointer":"/rows/1"},{"slide":2,"pointer":"/rows/2"}]},
+      {"id":"b","source_id":"synthetic-market-and-deliveries","bindings":[{"slide":3,"pointer":"/rows/0"},{"slide":3,"pointer":"/rows/1"},{"slide":3,"pointer":"/rows/2"},{"slide":3,"pointer":"/rows/3"}]}
+    ],
+    "nodes": [
+      {"slide":1,"role":"summary","question":"建议采用哪个方案？","decision_ids":["choose"],"claim_ids":["recommend"],"evidence_ids":["summary"]},
+      {"slide":2,"role":"comparison","question":"按同期交付比例分别要增加多少？","claim_ids":["history"],"evidence_ids":["a"],"transition":"先看各市的交付基础"},
+      {"slide":3,"role":"comparison","question":"按市场容量均分会将增量转向哪里？","claim_ids":["market"],"evidence_ids":["b"],"transition":"再用相同城市和同期交付检验另一种分法"}
+    ],
+    "edges": [
+      {"from":1,"to":2,"relation":"supports","explanation":"用同期交付验证推荐方案的增幅"},
+      {"from":2,"to":3,"relation":"contrasts","explanation":"比较同一总目标下两市所需的增量"}
+    ]
+  }
+}

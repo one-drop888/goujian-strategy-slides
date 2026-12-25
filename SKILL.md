@@ -15,6 +15,18 @@ Think → Structure → Visualize → Build → Validate
 Build a structured argument using **Question → Evidence → Judgment → Action**.
 High information density ≠ high text density. Preserve the user's decision, evidence and uncertainty.
 
+## Decision-first reporting
+
+For executive, budget, policy, allocation and multi-source reviews, follow
+[decision review](skill/references/decision-review.md) before drafting and again before delivery.
+Put the request and its key reason on the first substantive page. Give each page a distinct
+job. Merge repeated arguments while preserving evidence, exceptions and useful detail.
+Keep audience preferences private. For revisions preserve the approved original, update all
+dependent totals and claims, then check the exact diff. For these workflows author a narrative
+and a separate private brief. Run `node skill/scripts/review_brief.js spec.json brief.json`
+(append the previous spec for scoped edits). Resolve failures and adjudicate candidates before
+rendering. Ordinary legacy builds and limited direct PPTX edits keep their existing routes.
+
 ## Analytical and visual workflow (V1.3)
 
 For an analytical report, first establish the decision question, source ledger, metric definitions, units, time windows, denominators, deduplication and cohort maturity. Separate fact, calculation, hypothesis and recommendation. Preserve limitations and missing values. Do not infer that an optional behavior such as a test drive causes sales.

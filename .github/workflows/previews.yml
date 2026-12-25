@@ -58,3 +58,35 @@ jobs:
             out/v1.3-showcase/engine-source-fingerprint.json
           if-no-files-found: error
           retention-days: 7
+      - name: Inventory all 21 synthetic PDFs for independent structural review
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("out/v1.3-showcase")
+          manifest = json.loads((root / "showcase.manifest.json").read_text())
+          files = sorted(root.rglob("*.pdf"))
+          if len(files) != 21 or len(list(root.glob("scenarios/*/before/deck.pdf"))) != 3:
+              raise SystemExit("Expected the full 21-PDF showcase including 3 baseline renders")
+          if not manifest["baseline"]["immutable"] or manifest["baseline"]["declared_commit"] != "fb55b1cc92e52923027c2a5ad405d3ee92b42f25":
+              raise SystemExit("Unexpected historical baseline")
+          inventory = {
+              "commit": os.environ["GITHUB_SHA"],
+              "engine": manifest["engine_source_fingerprint"]["aggregate_sha256"],
+              "baseline": manifest["baseline"]["declared_commit"],
+              "files": {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+          }
+          Path("out/pdf-inventory.json").write_text(json.dumps(inventory, indent=2) + "\n")
+          PY
+      - name: Retain raw PDF evidence without publishing a release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-pdf-inputs
+          path: |
+            out/pdf-inventory.json
+            out/v1.3-showcase/engine-source-fingerprint.json
+            out/v1.3-showcase/showcase.manifest.json
+            out/v1.3-showcase/**/*.pdf
+          if-no-files-found: error
+          retention-days: 14

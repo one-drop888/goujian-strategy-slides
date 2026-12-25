@@ -100,3 +100,63 @@ test('a revised region requires the matching national total',()=>{
   spec.slides[0].rows[0][2]++;
   assert.equal(review(spec,brief).status,'CHECKED');
 });
+
+test('source conflicts require a reason and the actual chosen value',()=>{
+  const {spec,brief}=example();
+  const rule={metric:'销量',period:'上半年',unit:'台',pointer:'/slides/0/rows/0/2',
+    observations:[{id:'draft',value:88},{id:'confirmed',value:90}]};
+  brief.sources=[rule];
+  assert.equal(review(spec,brief).status,'FAIL');
+  rule.selected='confirmed';
+  assert.equal(review(spec,brief).status,'FAIL');
+  rule.reason='复核后的月报替代初稿';
+  assert.equal(review(spec,brief).status,'CHECKED');
+  rule.selected='draft';
+  assert.equal(review(spec,brief).status,'FAIL');
+});
+test('page cap includes appendices and covers',()=>{
+  const {spec,brief}=example();
+  spec.narrative.nodes[1].role='appendix';
+  brief.max_pages=1;
+  assert.equal(review(spec,brief).status,'FAIL');
+});
+test('retention requires a reason for the actual candidate pair',()=>{
+  const {spec,brief}=example();
+  brief.pages[1].adds=brief.pages[0].adds;
+  brief.keep=[{slides:[1,3],reason:'独立追问'}];
+  assert.throws(()=>review(spec,brief),/flagged/);
+  brief.keep[0].slides=[1,2];
+  const r=review(spec,brief);
+  assert.equal(r.status,'CHECKED');
+  assert.ok(r.candidates.length);
+  assert.deepEqual(r.pending,[]);
+});
+test('options bind the same ordered sample and benchmark to evidence',()=>{
+  const {spec,brief}=example();
+  const sample=['甲市','乙市'];
+  for (const slide of spec.slides) slide.labels=sample.slice();
+  brief.options={sample,baseline:'上期',recommended:'A',rationale:'波动较小',
+    alternatives:['A','B'].map((id,i)=>({id,slide:i+1,claim_id:['a','b'][i],
+      benefit:'便于核对',risk:'样本有限',basis:'同期交付',
+      labels:'/slides/'+i+'/labels',benchmark:'/slides/'+i+'/headers/1'}))};
+  assert.equal(review(spec,brief).status,'CHECKED');
+  spec.slides[1].labels.reverse();
+  assert.equal(review(spec,brief).status,'FAIL');
+  brief.options.recommended='C';
+  assert.throws(()=>review(spec,brief),/Recommendation/);
+});
+test('review blocks duplicate pages before loading the renderer',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'brief-block-'));
+  try {
+    const {spec,brief}=example();
+    brief.pages[1].adds=brief.pages[0].adds;
+    const args=['spec.json','brief.json'].map(name=>path.join(root,name));
+    [spec,brief].forEach((doc,i)=>fs.writeFileSync(args[i],JSON.stringify(doc)));
+    const out=path.join(root,'deck.pptx');
+    const result=await require('../core/semantics/narrative').runBrief([...args,'--out',out]);
+    assert.equal(result.status,'REVIEW');
+    assert.equal(fs.existsSync(out),false);
+    assert.equal(fs.existsSync(out+'.scene.json'),false);
+  } finally {fs.rmSync(root,{recursive:true,force:true});}
+});

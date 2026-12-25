@@ -1,5 +1,9 @@
 # Goujian Strategy Slides｜构见·战略演示
 
+## 2.0.0 · 决策汇报
+
+使用 [决策复核](skill/references/narrative-graph.md) 检查首屏诉求、重复论证、同口径样本、数据冲突和局部修改。版本及安装包以 [正式发布页](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) 为准。
+
 [简体中文（本页）](README.zh-CN.md) · [中文默认页](README.md) · [English](README.en.md) · [安装](#安装) · [案例与验证](docs/BENCHMARKS_V1_3.md)
 
 **面向 AI Agent 的 Presentation Intelligence**

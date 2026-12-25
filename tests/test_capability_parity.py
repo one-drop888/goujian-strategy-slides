@@ -527,7 +527,18 @@ class ContractTests(unittest.TestCase):
         })
         self.assertEqual(sorted(parity.CONTRACTS),
                          ['CAPABILITY_PARITY_V1_3_0_TO_V1_3_1',
-                          'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2'])
+                          'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2',
+                          'CAPABILITY_PARITY_V1_3_1_TO_V2_0_0',
+                          'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'])
+
+    def test_v2_contracts(self):
+        for key, version, digest in (
+                ('CAPABILITY_PARITY_V1_3_1_TO_V2_0_0', '1.3.1', '7ee0d15488368a876ac2624546f72a13de8bdf01f322ed1055bb8c099d67b3dd'),
+                ('CAPABILITY_PARITY_V1_3_2_TO_V2_0_0', '1.3.2', '3199c61ad77290062ebc5ae65ae1cc008352ce8d7650bed0b2dbe86638de4216')):
+            rule = parity.CONTRACTS[key]
+            self.assertEqual(parity.version_failures(version, '2.0.0', rule), [])
+            self.assertTrue(parity.version_failures(version, '1.3.2', rule))
+            self.assertEqual(rule['locked_baseline_zip_sha256'], digest)
 
     def test_contract_versions_are_exact(self):
         rule = parity.CONTRACTS['CAPABILITY_PARITY_V1_3_1_TO_V1_3_2']

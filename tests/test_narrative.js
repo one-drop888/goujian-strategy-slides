@@ -37,3 +37,23 @@ test('native PPTX build records graph and refuses omitted evidence before writin
   const bad=deck();bad.narrative.evidence[0].bindings[0].pointer='/rows/9/0';const rejected=path.join(dir,'bad.pptx');await assert.rejects(()=>buildDeck(bad,rejected),/[Nn]arrative/);assert(!fs.existsSync(rejected));assert(!fs.existsSync(rejected+'.scene.json'));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('reviewed build protects private inputs and omits private notes from output',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'brief-output-'));
+ try {
+  const {runBrief}=require('../core/semantics/narrative'), JSZip=require('jszip');
+  const spec=deck(), brief={mode:'analysis',audience:'PRIVATE_TEST_AUDIENCE',
+    pages:[{slide:1,topic:'收入',adds:'摘要'},{slide:2,topic:'收入',adds:'原始明细'}]};
+  const src=path.join(dir,'spec.json'),out=path.join(dir,'deck.pptx'),secret=out+'.scene.json';
+  fs.writeFileSync(src,JSON.stringify(spec));
+  fs.writeFileSync(secret,JSON.stringify(brief));
+  await assert.rejects(()=>runBrief([src,secret,'--out',out]),/overwrite input/);
+  assert.equal(fs.readFileSync(secret,'utf8'),JSON.stringify(brief));
+  const privateFile=path.join(dir,'brief.json');
+  fs.renameSync(secret,privateFile);
+  const report=await runBrief([src,privateFile,'--out',out]);
+  assert.equal(report.status,'CHECKED');
+  assert(!fs.readFileSync(out+'.scene.json','utf8').includes(brief.audience));
+  const zip=await JSZip.loadAsync(fs.readFileSync(out));
+  for (const part of zip.file(/\.xml$/)) assert(!(await part.async('string')).includes(brief.audience));
+ } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});

@@ -1,5 +1,9 @@
 # Goujian Strategy Slides｜构见·战略演示
 
+## 2.0.0 · Decision reporting
+
+Use the [decision review](skill/references/narrative-graph.md) to check the opening request, repeated evidence, matched samples, conflicting sources and scoped revisions. See [published releases](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) for available installers.
+
 [简体中文](README.md) · [English (this page)](README.en.md) · [Installation](#installation) · [Cases and validation](docs/BENCHMARKS_V1_3.md)
 
 **Presentation Intelligence for AI Agents**

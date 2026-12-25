@@ -152,6 +152,69 @@ function changedPaths(a, b, path = '') {
     changedPaths(a[key], b[key], path + '/' + key.replace(/~/g, '~0').replace(/\//g, '~1')));
 }
 
+// A claim may have several source values. Never silently choose a conflicting one.
+function checkSources(spec, sources, errors) {
+  requireThat(Array.isArray(sources), 'Expected sources');
+  const targets = new Set();
+  for (const rule of sources) {
+    const {pointer, metric, period, unit, observations, selected, reason} = rule;
+    requireThat(filled(pointer) && !targets.has(pointer) && [metric,period,unit].every(filled) &&
+      Array.isArray(observations) && observations.length, 'Invalid source binding');
+    targets.add(pointer);
+    const ids = new Set();
+    for (const item of observations) {
+      requireThat(filled(item.id) && !ids.has(item.id) &&
+        (filled(item.value) || Number.isFinite(item.value)), 'Invalid source observation');
+      ids.add(item.id);
+    }
+    const conflict = observations.some(item => item.value !== observations[0].value);
+    if (conflict && (!selected || !filled(reason))) {
+      errors.push('Resolve source conflict: ' + pointer);
+      continue;
+    }
+    const chosen = selected === undefined ? observations[0] : observations.find(item => item.id === selected);
+    requireThat(chosen, 'Unknown selected source');
+    if (getPointer(spec,pointer) !== chosen.value) errors.push('Source mismatch: ' + pointer);
+  }
+}
+
+// Bind comparison options to real pages and evidence-bearing claims.
+function checkOptions(spec, options, errors) {
+  if (options === undefined) return;
+  const {alternatives, recommended, rationale, baseline, sample} = options;
+  requireThat(Array.isArray(alternatives) && alternatives.length >= 2 &&
+    [recommended,rationale,baseline].every(filled) && Array.isArray(sample) &&
+    sample.length > 0 && sample.every(filled) && new Set(sample).size === sample.length,
+    'Specify a comparison basis, fixed sample and justified recommendation');
+  const ids = new Set(), paths = new Set();
+  for (const option of alternatives) {
+    const {id,benefit,risk,basis,labels,benchmark,claim_id} = option;
+    requireThat([id,benefit,risk,basis,labels,benchmark,claim_id].every(filled) &&
+      !ids.has(id) && !paths.has(labels), 'Require distinct options and sample bindings');
+    ids.add(id);
+    paths.add(labels);
+    const claim = spec.narrative.claims.find(c => c.id === claim_id);
+    const node = spec.narrative.nodes.find(n => n.slide === option.slide);
+    requireThat(claim?.evidence_ids?.length && node?.claim_ids?.includes(claim_id) &&
+      [labels,benchmark].every(p => p.startsWith('/slides/' + (option.slide-1) + '/')),
+      'Bind options to evidence and content on their declared page');
+    if (!equal(getPointer(spec,labels),sample) || getPointer(spec,benchmark) !== baseline)
+      errors.push('Different sample or benchmark: ' + id);
+  }
+  requireThat(ids.has(recommended), 'Recommendation must name an existing option');
+}
+
+function checkDisposition(candidates, keep) {
+  requireThat(Array.isArray(keep), 'Expected keep list');
+  const handled = new Set();
+  for (const {slides,reason} of keep) {
+    requireThat(filled(reason) && candidates.some(item => equal(item.slides,slides)),
+      'State why both flagged pages are needed');
+    handled.add(JSON.stringify(slides));
+  }
+  return candidates.filter(item => !handled.has(JSON.stringify(item.slides)));
+}
+
 function review(spec, brief, previous) {
   requireThat(spec.slides?.length && spec.narrative, 'Expected slides and narrative');
   const graph = inspectNarrative(spec);
@@ -165,6 +228,12 @@ function review(spec, brief, previous) {
   const ordered = [...nodes].sort((a,b) => a.slide - b.slide);
   const body = ordered.filter(n => !['cover','transition','appendix'].includes(n.role));
   requireThat(body.length, 'No substantive pages');
+  if (brief.max_pages !== undefined) {
+    requireThat(Number.isInteger(brief.max_pages) && brief.max_pages > 0, 'Invalid total page limit');
+    if (ordered.length > brief.max_pages) errors.push('Total page limit exceeded including appendix');
+  }
+  checkSources(spec,brief.sources ?? [],errors);
+  checkOptions(spec,brief.options,errors);
   if (max_body !== undefined) {
     requireThat(Number.isInteger(max_body) && max_body > 0, 'Invalid body limit');
     if (body.length > max_body) errors.push('Body exceeds agreed limit');
@@ -231,7 +300,9 @@ function review(spec, brief, previous) {
     changes.push(...changedPaths(previous,spec));
     for (const p of changes) if (!edit.allow.includes(p)) errors.push('Unexpected edit: ' + p);
   }
-  return {status:errors.length ? 'FAIL' : candidates.length ? 'REVIEW' : 'CHECKED',
+  const pending = checkDisposition(candidates,brief.keep ?? []);
+  return {status:errors.length ? 'FAIL' : pending.length ? 'REVIEW' : 'CHECKED',
+    pending,
     audience, mode, body_pages:body.length, errors, candidates, changes, notes:graph.notes,
     human_review_required:true};
 }
@@ -239,16 +310,35 @@ function review(spec, brief, previous) {
 function read(file) {
   return JSON.parse(fs.readFileSync(file,'utf8'));
 }
+async function runBrief(args) {
+  const output = args.indexOf('--out');
+  let out;
+  if (output >= 0) {
+    requireThat(output === args.length - 2 && filled(args[output+1]), 'Expected --out deck.pptx at end');
+    out = args[output+1];
+    args = args.slice(0,output);
+    requireThat(/\.pptx$/i.test(out), 'Output must be a PPTX');
+  }
+  requireThat([2,3].includes(args.length), 'Usage: node narrative.js spec.json brief.json [previous.json] [--out deck.pptx]');
+  const [specPath,briefPath,previousPath] = args;
+  const spec = read(specPath);
+  const result = review(spec, read(briefPath), previousPath ? read(previousPath) : undefined);
+  if (out && result.status === 'CHECKED') {
+    const path = require('node:path');
+    const {buildDeck} = require('../renderer');
+    await buildDeck(spec,out,{specPath,specDir:path.dirname(path.resolve(specPath)),inputPaths:args});
+    result.output = out;
+  }
+  return result;
+}
 if (require.main === module) {
-  try {
-    const args = process.argv.slice(2);
-    requireThat([2,3].includes(args.length), 'Usage: node narrative.js spec.json brief.json [previous.json]');
-    const result = review(read(args[0]),read(args[1]),args.length === 3 ? read(args[2]) : undefined);
+  runBrief(process.argv.slice(2)).then(result => {
     console.log(JSON.stringify(result,null,2));
-    process.exitCode = result.errors.length ? 2 : result.candidates.length ? 1 : 0;
-  } catch (error) {
+    process.exitCode = result.status === 'FAIL' ? 2 : result.status === 'REVIEW' ? 1 : 0;
+  }).catch(error => {
     console.error(JSON.stringify({status:'FAIL',errors:[error.message]}));
     process.exitCode = 2;
-  }
+  });
 }
 module.exports.review = review;
+module.exports.runBrief = runBrief;

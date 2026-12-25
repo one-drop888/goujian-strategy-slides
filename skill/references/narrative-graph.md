@@ -95,3 +95,46 @@ The report distinguishes structural checks from `review_required: true`. `VISUAL
 | 0 | 已声明的检查完成，继续人工语义审查与构建、渲染、投屏复核 |
 
 程序只检查已绑定内容。它无法自行确认来源真实性、语义等价、单位声明、领导偏好、未绑定的关联变化或最终可读性。独立审阅时先读成稿再对照原始要求，记录遗漏、反例和仍需确认的信息。仅按需生成摘要、讲稿、问答和测算明细，复用同一组数字。交付前移除内部复核记录。
+
+## 复核通过后生成 PPTX
+
+从安装目录运行以下命令。只做检查时省略 --out。局部修订时把上一版原始 spec 放在 brief 和 --out 之间。
+
+```bash
+node core/semantics/narrative.js spec.json brief.json --out out/review.pptx
+```
+
+先建好输出目录，给每轮选用新文件名。退出码 1 或 2 时不要交付旧文件。退出码 0 之后仍需执行渲染、数据和视觉复核。brief 不进入 PPTX 和场景文件，命令行复核结果可能包含听众等内部信息，请按私有资料保存。
+
+### 来源冲突和保留理由
+
+以下是可并入 brief 的独立字段。总页数上限 max_pages 包括封面、过渡页和附件。只有程序标出相应页对且审阅者确认两页各有用途后才填写 keep。更改内容后重新判断保留理由。每条 sources 对应一个指标在相同单位、时间和范围内的多个来源。先把口径不一致的资料分开。值不同时必须有选定来源和选择依据，所选值必须与稿件中绑定的值完全相同。
+
+```json
+{
+  "max_pages": 3,
+  "keep": [{"slides":[1,2],"reason":"第1页给出申请上限，第2页展示可复核的单项测算"}],
+  "sources": [{
+    "pointer":"/slides/0/rows/0/2","metric":"实际交付","period":"上半年","unit":"台",
+    "observations":[{"id":"初稿","value":88},{"id":"复核表","value":90}],
+    "selected":"复核表","reason":"已按同一截止日去除重复记录"
+  }]
+}
+```
+
+### 备选方案复核
+
+仅在需要比较方案时填写 options。baseline 和 sample 绑定每页实际表头及按顺序排列的样本标签。数字指针下标从 0 开始。slide 从 1 开始。每个方案必须关联该页有证据的论点。模型负责审查理由是否成立，程序负责检查引用和一致性。以下片段用于有两页图表且各自声明了 labels、period 和论点的稿件。
+
+```json
+{
+  "options": {
+    "baseline":"上年同期","sample":["甲市","乙市"],
+    "recommended":"A","rationale":"两市渠道稳定，优先控制分配波动",
+    "alternatives":[
+      {"id":"A","slide":1,"claim_id":"a","basis":"同期交付","benefit":"便于承接","risk":"低估新增容量","labels":"/slides/0/labels","benchmark":"/slides/0/period"},
+      {"id":"B","slide":2,"claim_id":"b","basis":"可服务市场容量","benefit":"反映增长潜力","risk":"依赖新增渠道","labels":"/slides/1/labels","benchmark":"/slides/1/period"}
+    ]
+  }
+}
+```

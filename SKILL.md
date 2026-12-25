@@ -1,7 +1,7 @@
 ---
 name: goujian-strategy-slides
 metadata:
-  version: "1.3.2"
+  version: "2.0.0"
 description: "专业AI PPT制作技能，适用于经营分析、战略规划、销售汇报、市场研究、项目复盘及技术方案等场景。结合结构化思考、证据分析、汇报叙事与可视化设计，辅助生成原生可编辑PPTX，并提供质量检查与视觉复核流程。"
 license: Apache-2.0
 ---
@@ -24,8 +24,10 @@ job. Merge repeated arguments while preserving evidence, exceptions and useful d
 Keep audience preferences private. For revisions preserve the approved original, update all
 dependent totals and claims, then check the exact diff. For these workflows author a narrative
 and a separate private brief. Run `node core/semantics/narrative.js spec.json brief.json`
-(append the previous spec for scoped edits). Resolve failures and adjudicate candidates before
-rendering. Ordinary legacy builds and limited direct PPTX edits keep their existing routes.
+(append the previous spec for scoped edits). For reviewed builds append `--out out/review.pptx`.
+Use max_pages for an overall limit, sources for conflicting inputs, and options for
+alternative recommendations. Resolve failures and document the specific reason for
+retaining flagged pairs before rendering. Keep the private brief and report off the slides. Ordinary legacy builds and limited direct PPTX edits keep their existing routes.
 
 ## Analytical and visual workflow (V1.3)
 

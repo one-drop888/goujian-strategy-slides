@@ -207,7 +207,7 @@ class PreflightTests(unittest.TestCase):
                          'skill/reasoning/fixtures/hostile-source/sources/hostile.md'):
             self.assertNotIn(relative, manifest['runtime_files'], relative)
             self.assertNotIn(PREFIX + relative, names, relative)
-        self.assertEqual(runtime_package['version'], '1.3.2')
+        self.assertEqual(runtime_package['version'], '2.0.0')
         for command in ('package', 'preflight'):
             self.assertNotIn(command, runtime_package['scripts'])
             self.assertIn(command, manifest['omitted_commands'])
@@ -283,7 +283,7 @@ class PreflightTests(unittest.TestCase):
             elif info.filename == PREFIX + 'package-lock.json':
                 data = lock(data)
             elif info.filename == PREFIX + 'SKILL.md':
-                data = data.replace(b'version: "1.3.2"', f'version: "{version}"'.encode('utf-8'))
+                data = data.replace(b'version: "2.0.0"', f'version: "{version}"'.encode('utf-8'))
             elif info.filename == PREFIX + 'distribution/runtime-manifest.json':
                 data = manifest(data)
             out.append((info, data))

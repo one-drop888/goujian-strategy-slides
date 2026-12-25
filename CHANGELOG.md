@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 · 决策汇报
+
+使用 [决策复核](skill/references/narrative-graph.md) 检查首屏诉求、重复论证、同口径样本、数据冲突和局部修改。版本及安装包以 [正式发布页](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) 为准。
+
 ## [1.3.2] — 2026-10-29
 
 ### 企业运行时优化 / Enterprise runtime optimization

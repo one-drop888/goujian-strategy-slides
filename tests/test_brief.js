@@ -1,7 +1,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {review} = require('../skill/scripts/review_brief');
+const {review} = require('../core/semantics/narrative');
 
 function example() {
   const spec = {

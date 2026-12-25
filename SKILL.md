@@ -18,12 +18,12 @@ High information density ≠ high text density. Preserve the user's decision, ev
 ## Decision-first reporting
 
 For executive, budget, policy, allocation and multi-source reviews, follow
-[decision review](skill/references/decision-review.md) before drafting and again before delivery.
+[decision review](skill/references/narrative-graph.md#决策汇报与多轮修改) before drafting and again before delivery.
 Put the request and its key reason on the first substantive page. Give each page a distinct
 job. Merge repeated arguments while preserving evidence, exceptions and useful detail.
 Keep audience preferences private. For revisions preserve the approved original, update all
 dependent totals and claims, then check the exact diff. For these workflows author a narrative
-and a separate private brief. Run `node skill/scripts/review_brief.js spec.json brief.json`
+and a separate private brief. Run `node core/semantics/narrative.js spec.json brief.json`
 (append the previous spec for scoped edits). Resolve failures and adjudicate candidates before
 rendering. Ordinary legacy builds and limited direct PPTX edits keep their existing routes.
 

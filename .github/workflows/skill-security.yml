@@ -69,7 +69,7 @@ jobs:
             --index-url https://pypi.org/simple \
             -r security/pdf-parser-requirements.txt
           "$scanner_root/bin/skill-scanner" --version
-          "$scanner_root/bin/python" -c "import pypdf; assert pypdf.__version__ == '6.21.3', pypdf.__version__"
+          "$scanner_root/bin/python" -c "import pypdf; assert pypdf.__version__ == '7.4.2', pypdf.__version__"
           "$scanner_root/bin/python" -m pip check
           echo "SCANNER_BIN=$scanner_root/bin/skill-scanner" >> "$GITHUB_ENV"
           echo "SCANNER_PYTHON=$scanner_root/bin/python" >> "$GITHUB_ENV"

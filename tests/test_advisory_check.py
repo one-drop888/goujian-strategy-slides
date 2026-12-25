@@ -94,7 +94,7 @@ class AdvisoryTests(unittest.TestCase):
         config = json.loads(CONFIG.read_text(encoding='utf-8'))
         coordinates = advisory.parse_pdf_parser_lock(PDF_LOCK, config)
         self.assertEqual(coordinates, [{
-            'ecosystem': 'PyPI', 'name': 'pypdf', 'version': '6.21.3',
+            'ecosystem': 'PyPI', 'name': 'pypdf', 'version': '7.4.2',
             'source': 'pdf-parser-lock',
         }])
 
@@ -198,7 +198,7 @@ class AdvisoryTests(unittest.TestCase):
         report = advisory.run(self.args(), transport=empty_transport)
         self.assertEqual(report['status'], 'PASS')
         self.assertGreater(report['coordinates']['total'], 100)
-        self.assertIn(('pypdf', '6.21.3'),
+        self.assertIn(('pypdf', '7.4.2'),
                       {(item['name'], item['version'])
                        for item in report['coordinates']['items']})
         self.assertIn('pdf_parser_lock', report['sources'])

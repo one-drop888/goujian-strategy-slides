@@ -424,6 +424,27 @@ class GateTests(unittest.TestCase):
         code, _, stderr = self.verify(out2 / 'receipt.json', out2, ledger=ledger)
         self.assertEqual(code, 0, stderr)
 
+    def test_severity_drift_and_duplicate_matches_cannot_use_an_approval(self):
+        raw = self.high_finding()
+        self.write_mode(findings=[raw])
+        _, _, out, _, _ = self.scan()
+        proposal = json.loads((out / 'review-proposal.json').read_text())
+        review = dict(proposal['reviews'][0], approved=True, reviewer='Codex',
+                      reason='Exact test review', evidence='test')
+        ledger = self.base / 'severity-ledger.json'
+        self.write_ledger(ledger, [dict(review, severity='HIGH')])
+        code, receipt, _, _, _ = self.scan(ledger=ledger)
+        self.assertEqual(code, 1)
+        self.assertEqual(receipt['failure_reasons'][0]['code'], 'STALE_REVIEW')
+        self.write_ledger(ledger, [review])
+        self.write_mode(findings=[raw, dict(raw, id='duplicate')])
+        code, receipt, _, _, _ = self.scan(ledger=ledger)
+        self.assertEqual(code, 1)
+        self.assertEqual(receipt['failure_reasons'][0]['code'], 'DUPLICATE_REVIEW_MATCH')
+        self.write_ledger(ledger, [{k: v for k, v in review.items() if k != 'severity'}])
+        with self.assertRaises(gate.GateFailure):
+            gate.load_ledger(ledger, gate.load_config(self.config))
+
     def test_stale_review_cannot_resolve_high(self):
         self.write_mode(findings=[self.high_finding()])
         code, receipt, out, _, _ = self.scan()
@@ -454,7 +475,8 @@ class GateTests(unittest.TestCase):
             'file_sha256': '1' * 64, 'root_skill_sha256': '2' * 64,
             'scanner_version': '2.3.1', 'policy': 'low-noise',
             'policy_fingerprint_sha256': pin['scanner']['policy_fingerprint_sha256'],
-            'reviewer': 'Codex', 'reason': 'test', 'evidence': 'test', 'approved': True,
+            'reviewer': 'Codex', 'reason': 'test', 'evidence': 'test',
+            'severity': 'CRITICAL', 'approved': True,
         }
         cases = {
             'duplicate': [base_review, dict(base_review, id='r2')],
@@ -600,6 +622,7 @@ class GateTests(unittest.TestCase):
             'scanner_version': '2.3.1', 'policy': 'low-noise',
             'policy_fingerprint_sha256': pin['scanner']['policy_fingerprint_sha256'],
             'reviewer': 'Codex', 'reason': 'absent in this profile', 'evidence': 'test',
+            'severity': 'CRITICAL',
             'approved': True,
         }
         ledger = self.base / 'absent-ledger.json'
@@ -618,6 +641,7 @@ class GateTests(unittest.TestCase):
             'scanner_version': '2.3.1', 'policy': 'low-noise',
             'policy_fingerprint_sha256': pin['scanner']['policy_fingerprint_sha256'],
             'reviewer': 'Codex', 'reason': 'stale bytes', 'evidence': 'test',
+            'severity': 'CRITICAL',
             'approved': True,
         }
         ledger = self.base / 'stale-bytes-ledger.json'

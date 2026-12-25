@@ -473,6 +473,8 @@ def load_ledger(path, config):
             fail('INVALID_REVIEW_LEDGER', f'{label} is missing {", ".join(missing)}')
         if review.get('approved') is not True:
             fail('INVALID_REVIEW_LEDGER', f'{label} is not approved')
+        if review.get('severity') not in BLOCKING_SEVERITIES:
+            fail('INVALID_REVIEW_LEDGER', f'{label} must bind an exact blocking severity')
         for name in ('id', 'rule_id', 'reviewer', 'reason', 'evidence'):
             if not isinstance(review.get(name), str) or not review[name].strip():
                 fail('INVALID_REVIEW_LEDGER', f'{label}.{name} must be a nonempty string')
@@ -1227,8 +1229,12 @@ def evaluate_findings(raw_findings, root, root_skill_sha, config, ledger):
                                        root_skill_sha, config['scanner']['version'],
                                        config['scanner']['policy'])
             if identity in identities:
-                reviewed = True
                 review = identities[identity]
+                if review['severity'] != severity:
+                    fail('STALE_REVIEW', 'finding severity changed for ' + review['id'])
+                if identity in matched:
+                    fail('DUPLICATE_REVIEW_MATCH', 'multiple findings claim one approval: ' + review['id'])
+                reviewed = True
                 matched.add(identity)
         if severity in BLOCKING_SEVERITIES and not reviewed:
             blocking.append(finding)

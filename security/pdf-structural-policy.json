@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy_id": "PDF_STRUCTURAL_OPENACTION_XYZ_LOCAL_PAGE_V1",
-  "status": "APPROVED",
+  "status": "PENDING_CODEX_REVIEW",
   "rule_binding": {
     "rule_id": "PDF_STRUCTURAL_THREAT",
     "severity": "HIGH",
@@ -16,14 +16,14 @@
   },
   "parser": {
     "package": "pypdf",
-    "version": "6.21.3",
-    "wheel": "pypdf-6.21.3-py3-none-any.whl",
-    "wheel_sha256": "c8ca4d9a360dbd5d4b9bb7a8389e2a9ae6a106bee722b496f918040ba2daa17e",
+    "version": "7.4.2",
+    "wheel": "pypdf-7.4.2-py3-none-any.whl",
+    "wheel_sha256": "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7",
     "license": "BSD-3-Clause",
-    "requires_python": ">=3.9",
-    "pypi_json": "https://pypi.org/pypi/pypdf/6.21.3/json",
+    "requires_python": ">=3.10",
+    "pypi_json": "https://pypi.org/pypi/pypdf/7.4.2/json",
     "requirements": "security/pdf-parser-requirements.txt",
-    "requirements_sha256": "fe4f31d49d2e30bea846fef6fe3b83c0a0edfca6315c0fea2d07c000d81783ec"
+    "requirements_sha256": "89542e0fceb7a2528b9d8892e4e57a55c5c93f39708ba38f41e77f7cf3ca421d"
   },
   "semantics": {
     "catalog_open_action": "DIRECT_ARRAY_EXACTLY_LOCAL_PAGE_XYZ_NULL_NULL_0",
@@ -33,8 +33,8 @@
   },
   "approval": {
     "required": "INDEPENDENT_CODEX_REVIEW",
-    "approved_by": "Codex independent security review",
-    "approved_at": "2026-10-27T23:29:51Z",
+    "approved_by": null,
+    "approved_at": null,
     "scope": "Deterministic fact-bound structural adjudication only. Raw HIGH findings and raw scanner reports are retained unchanged; this policy never edits severities or suppresses evidence."
   }
 }

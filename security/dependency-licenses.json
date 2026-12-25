@@ -1,4 +1,5 @@
 {
+  "candidate_note": "Updated two wheel paths. License inventory for new wheels pending independent verification.",
   "generated_at_utc": "2026-10-28T23:28:49Z",
   "license_counts": {
     "MIT": 40,
@@ -337,7 +338,7 @@
     },
     {
       "name": "filelock",
-      "version": "4.2.1",
+      "version": "4.7.0",
       "license": null,
       "license_expression": "MIT",
       "license_classifiers": [
@@ -345,7 +346,7 @@
       ],
       "license_files": [
         {
-          "path": "filelock-4.2.1.dist-info/licenses/LICENSE",
+          "path": "filelock-4.7.0.dist-info/licenses/LICENSE",
           "first_line": "MIT License"
         }
       ]
@@ -859,13 +860,13 @@
     },
     {
       "name": "opentelemetry-api",
-      "version": "1.45.1",
+      "version": "1.46.2",
       "license": null,
       "license_expression": "Apache-2.0",
       "license_classifiers": [],
       "license_files": [
         {
-          "path": "opentelemetry_api-1.45.1.dist-info/licenses/LICENSE",
+          "path": "opentelemetry_api-1.46.2.dist-info/licenses/LICENSE",
           "first_line": "                                 Apache License"
         }
       ]
@@ -1472,5 +1473,5 @@
     "BSD-3-Clause": 1
   },
   "scope": "Declared third-party wheel license metadata for the isolated developer scanner (100 hash-locked SDK packages) plus one separately hash-locked PDF parser (pypdf 6.21.3). Tool code/environments are not bundled into Goujian. Not a license conversion or legal opinion.",
-  "lock_sha256": "ed1f8699c3b7b53e7d109fd1a3e2832a37977fae5d0da6dd01a2c57edc1dff7a"
+  "lock_sha256": "db4e187b883b7fa1e23dfa1528eb2b642ad008f14220367f65e389a5e8e181db"
 }

@@ -80,3 +80,9 @@ test('visual review flags repeated layouts, missing evidence and duplicated asse
     assets:[{id:'a',path:'img.png'},{id:'b',path:'img.png'}]}).includes('REUSED_IMAGE'));
   assert.deepEqual(review(example).warnings,[]);
 });
+
+test('the operating spec is a named benchmark with an editable journey',()=>{
+  assert.ok(require('../skill/storylines/registry.json').storylines.some(x=>x.id===example.storyline));
+  assert.ok(example.slides.some(x=>x.type==='customer-journey'));
+  assert.equal(plan({intents:['按同比绘制瀑布图']})[0].type,'table');
+});

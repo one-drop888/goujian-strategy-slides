@@ -2,6 +2,21 @@
 
 Install the complete repository or release installer. A wrapped ZIP extracts to `goujian-strategy-slides/` with the only `SKILL.md` at that directory root. This is the skill root; `core/`, `skill/`, `scripts/` and package files must remain beside it. Platform display names do not change the skill ID `goujian-strategy-slides`.
 
+## 2.1.0 quick start / 交给 Agent
+
+Install `goujian-strategy-slides-v2.1.0.zip` (188 declared files plus the mapped
+package.json). Keep the directory intact. The following planning and review commands
+work offline with Node alone. Use the core or secure installation below to build slides.
+
+```bash
+echo '{"images":false,"intents":["项目里程碑","费用构成","培训步骤"]}' | node core/planner/visualization.js --plan
+node core/planner/visualization.js --review < skill/examples/ocean-review.json
+```
+
+请交给 Agent 完整安装包，阅读根目录的 SKILL.md。安装依赖后用
+`node skill/scripts/build_deck.js skill/examples/ocean-review.json out/pilot.pptx`
+生成七页模拟稿。内部资料应在获准的运行环境内处理，不要提交到项目仓库。
+
 ## Runtime tiers
 
 | Tier | Requirements | Scope |

@@ -1529,7 +1529,7 @@ def compare_runs(name, baseline_run, candidate_run, baseline_root, candidate_roo
             paired_pptx=(base['pptx'], cand['pptx']))
     if both('qa_json', 'file'):
         comparisons['qa_json'] = parity.compare_json_files(
-            base['qa_json'], cand['qa_json'], roots)
+            base['qa_json'], cand['qa_json'], roots, v2_qa=True)
     if both('qa_semantic_json', 'file'):
         comparisons['qa_semantic_json'] = parity.compare_json_files(
             base['qa_semantic_json'], cand['qa_semantic_json'], roots)

@@ -133,6 +133,32 @@ class PptxParityTests(unittest.TestCase):
 
 
 class JsonParityTests(unittest.TestCase):
+    def test_v2_qa_requires_exact_source_migration_and_preserves_other_fields(self):
+        version = '13.1.0.dev0'
+        old = 'Python 3.14.10 with Pillow ' + version
+        new = 'Python 3.14.10 with source-bound Pillow ' + version
+        suffix = '; untrusted image processing and full render require this tier.'
+        image = dict(status='AVAILABLE', python='3.14.10', pillow=version,
+                     pillow_ok=True, min_pillow='13.0.0', reason=old)
+        tier = dict(status='AVAILABLE', note=old + suffix)
+        data = dict(capabilities=dict(secure_image=image, ladder=dict(SECURE_IMAGE_RENDER=tier)), slides=12)
+        with tempfile.TemporaryDirectory() as tmp:
+            left, right = Path(tmp)/'legacy.json', Path(tmp)/'new.json'
+            left.write_text(json.dumps(data))
+            image.update(reason=new, min_pillow=version, source_commit='f1d7ae17507a9131ee5f7599dd045a6ef4d40e08')
+            tier.update(note=new + suffix)
+            right.write_text(json.dumps(data))
+            self.assertEqual(parity.compare_json_files(left, right, [])['status'], 'FAIL')
+            self.assertEqual(parity.compare_json_files(left, right, [], v2_qa=True)['status'], 'PASS')
+            for obj, key, value in [(image,'source_commit','0'*40), (image,'min_pillow','13.0.0'),
+                                    (image,'reason',old), (tier,'note',old + suffix),
+                                    (data,'slides',11), (image,'status','INSECURE')]:
+                saved = obj[key]
+                obj[key] = value
+                right.write_text(json.dumps(data))
+                self.assertEqual(parity.compare_json_files(left, right, [], v2_qa=True)['status'], 'FAIL')
+                obj[key] = saved
+
     def test_business_lifecycle_timestamp_keys_are_not_collection_metadata(self):
         for key in ('timestamp', 'created_at', 'modified_at', 'started_at', 'completed_at'):
             left = parity.normalize_value({key: '2026-10-26T10:00:00Z'}, [])

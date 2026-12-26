@@ -1,0 +1,142 @@
+{
+  "schema_version": "goujian.business-decision.v0.1",
+  "case_id": "C06",
+  "synthetic": true,
+  "depth": "standard",
+  "model_ids": [
+    "M05",
+    "M12"
+  ],
+  "frame": {
+    "question": "本月收入差距集中在哪里？",
+    "objective": "识别差距并提出下一步验证",
+    "period": "模拟月",
+    "constraints": [],
+    "success_metrics": [
+      "差距与分项对账"
+    ],
+    "unknowns": [
+      "原因未经验证"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "locator": "cases.json#C06/E1",
+      "summary": "目标100，实际80；门店A目标60、实际50，B目标40、实际30，单位均为千元。",
+      "scope": "合成题内",
+      "status": "SYNTHETIC"
+    }
+  ],
+  "metrics": [
+    {
+      "id": "target",
+      "raw_value": 100,
+      "unit": "千元",
+      "storage_scale": "unit",
+      "period": "模拟月",
+      "scope": "全门店",
+      "basis": "本月",
+      "denominator": null,
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "id": "actual",
+      "raw_value": 80,
+      "unit": "千元",
+      "storage_scale": "unit",
+      "period": "模拟月",
+      "scope": "全门店",
+      "basis": "本月",
+      "denominator": null,
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "id": "gap",
+      "raw_value": 20,
+      "unit": "千元",
+      "storage_scale": "unit",
+      "period": "模拟月",
+      "scope": "全门店",
+      "basis": "目标减实际",
+      "denominator": null,
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "type": "FACT",
+      "text": "模拟月实际80千元，目标100千元。",
+      "evidence_ids": [
+        "E1"
+      ],
+      "depends_on": [],
+      "limits": "仅合成题内事实"
+    },
+    {
+      "id": "c2",
+      "type": "CALCULATION",
+      "text": "差距20千元。",
+      "evidence_ids": [
+        "E1"
+      ],
+      "depends_on": [
+        "c1"
+      ],
+      "limits": "仅同口径算术"
+    }
+  ],
+  "calculations": [
+    {
+      "id": "calc1",
+      "operation": "difference",
+      "inputs": [
+        "target",
+        "actual"
+      ],
+      "result_metric_id": "gap",
+      "state": "NOT_RUN",
+      "formula": "target - actual",
+      "reason": "候选记录示例，未调用产品计算器"
+    }
+  ],
+  "options": [],
+  "challenge": [
+    {
+      "claim_id": "c2",
+      "counterpoint": "差距不能说明是客流下降或转化下降。",
+      "evidence_ids": [
+        "E1"
+      ],
+      "reversal_condition": "若修订后数据口径变化，重新测算。",
+      "verification": "获取同月客流和转化分项。"
+    }
+  ],
+  "decision": {
+    "state": "ANALYSIS_ONLY",
+    "option_id": null,
+    "rationale": "两门店缺口各10千元，暂不归因。",
+    "conditions": [
+      "保持合成题口径"
+    ],
+    "next_checks": [
+      "核实客流与成交数据"
+    ]
+  },
+  "reviews": [
+    {
+      "kind": "INDEPENDENT",
+      "scope": "商业推理",
+      "state": "NOT_RUN",
+      "reviewer": "PENDING",
+      "artifact_sha256": null
+    }
+  ]
+}

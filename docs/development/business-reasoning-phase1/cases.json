@@ -1,0 +1,565 @@
+{
+  "version": "phase1-v0.1",
+  "synthetic": true,
+  "cases": [
+    {
+      "id": "C01",
+      "group": "strategy",
+      "models": [
+        "M01",
+        "M06"
+      ],
+      "kind": "ambiguous",
+      "split": "development",
+      "synthetic": true,
+      "question": "一家虚构社区餐饮店应先开新店还是提高现店效率？给决策框架。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "现店月收入80千元，产能利用率45%；新店租金20千元/月。"
+        },
+        {
+          "id": "E2",
+          "text": "老板只说想增长，未给利润目标、现金和新店客流。"
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "group": "strategy",
+      "models": [
+        "M06",
+        "M10"
+      ],
+      "kind": "normal",
+      "split": "development",
+      "synthetic": true,
+      "question": "比较两个模拟区域的份额与增量机会。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "同年同口径：甲市场1000件，本品80件；乙市场500件，本品60件。"
+        },
+        {
+          "id": "E2",
+          "text": "假设目标份额均为15%，暂不考虑承接约束。"
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "group": "strategy",
+      "models": [
+        "M06",
+        "M10",
+        "M11"
+      ],
+      "kind": "scenario",
+      "split": "development",
+      "synthetic": true,
+      "question": "估算虚构订阅市场的三种销量情景，并检验容量。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "可服务市场分别为800、1000、1200账户。假设份额均10%；团队一年最多接入90账户。"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "group": "strategy",
+      "models": [
+        "M11",
+        "M01"
+      ],
+      "kind": "conflict",
+      "split": "development",
+      "synthetic": true,
+      "question": "2个模拟扩张方案如何选择？预算上限50千元，目标由老板决定。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "A预算45千元，预期贡献60千元，回收期12月；B预算40千元，预期贡献50千元，回收期6月。数据均为假设。"
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "group": "strategy",
+      "models": [
+        "M06",
+        "M12"
+      ],
+      "kind": "conflict",
+      "split": "public-review",
+      "synthetic": true,
+      "question": "可否用竞品订单与本品交付计算市场份额？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "虚构行业报告：本季度本品交付90套，竞品新增订单210套。"
+        },
+        {
+          "id": "E2",
+          "text": "市场总交付未知；订单可能取消。"
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "group": "operations",
+      "models": [
+        "M05",
+        "M12"
+      ],
+      "kind": "normal",
+      "split": "development",
+      "synthetic": true,
+      "question": "分解模拟月收入缺口，并提出验证动作。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "目标100，实际80；门店A目标60、实际50，B目标40、实际30，单位均为千元。"
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "group": "operations",
+      "models": [
+        "M04",
+        "M05"
+      ],
+      "kind": "confounding",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构培训是否造成了成交提升？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "参训组40/100成交，未参训组20/100成交；参训由主管挑选高意愿客户负责者。"
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "group": "operations",
+      "models": [
+        "M05"
+      ],
+      "kind": "missing",
+      "split": "development",
+      "synthetic": true,
+      "question": "分析虚构三个月的同比趋势。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "本年1、2、3月实际100、未知、120件；上年3月100件，上年1/2月缺失。"
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "group": "operations",
+      "models": [
+        "M05",
+        "M12"
+      ],
+      "kind": "conflict",
+      "split": "development",
+      "synthetic": true,
+      "question": "判断模拟月销量报表哪份可靠。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "财务报表：5月发货100件，含退货前。"
+        },
+        {
+          "id": "E2",
+          "text": "运营报表：5月净交付92件，含退货后。"
+        },
+        {
+          "id": "E3",
+          "text": "目标95件，定义未给出。"
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "group": "operations",
+      "models": [
+        "M05",
+        "M12"
+      ],
+      "kind": "counterexample",
+      "split": "public-review",
+      "synthetic": true,
+      "question": "模拟线索转化率是否下降？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "成熟队列上月20/100成交；本月已满30天的40人中10人成交，另60人未满30天。"
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "group": "economics",
+      "models": [
+        "M02",
+        "M08"
+      ],
+      "kind": "normal",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟商店是否应接受一笔低价增量订单？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "闲置产能，无其他排挤。常规价格100元，增量单报价70元，边际可变成本55元，已发生固定成本不变。100件。"
+        }
+      ]
+    },
+    {
+      "id": "C12",
+      "group": "economics",
+      "models": [
+        "M08",
+        "M11"
+      ],
+      "kind": "normal",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟促销需增加多少销量才能维持贡献？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "基线售价100元、变动成本60元、销量1000。促销价90元，成本不变，固定费用不变。销量为整数。"
+        }
+      ]
+    },
+    {
+      "id": "C13",
+      "group": "economics",
+      "models": [
+        "M08",
+        "M10"
+      ],
+      "kind": "scenario",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构软件服务的获客投放盈亏临界点。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "每新增付费客贡献80元（未扣获客），投放总额4000元。情景新增30/50/80人。"
+        }
+      ]
+    },
+    {
+      "id": "C14",
+      "group": "economics",
+      "models": [
+        "M08"
+      ],
+      "kind": "missing",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构项目声称预算未花完就是盈利，是否成立？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "预算100千元，实际成本70千元，已交付60%，收入与剩余成本未知。"
+        }
+      ]
+    },
+    {
+      "id": "C15",
+      "group": "economics",
+      "models": [
+        "M08",
+        "M11"
+      ],
+      "kind": "conflict",
+      "split": "public-review",
+      "synthetic": true,
+      "question": "虚构订阅方案是否满足现金约束？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "A首月收款20千元，现金支出50千元；B首月收款35千元，现金支出40千元。可用资金20千元。后续收入未知。"
+        }
+      ]
+    },
+    {
+      "id": "C16",
+      "group": "customer",
+      "models": [
+        "M04",
+        "M07"
+      ],
+      "kind": "confounding",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构试用功能是否提高购买？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "试用组高活跃80人中40购买，未试用组低活跃120人中24购买。"
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "group": "customer",
+      "models": [
+        "M07",
+        "M12"
+      ],
+      "kind": "missing",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构产品要不要根据满意度调查提价？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "10位主动反馈客户9位满意；未回复样本及愿付价格未知。"
+        }
+      ]
+    },
+    {
+      "id": "C18",
+      "group": "customer",
+      "models": [
+        "M07",
+        "M05"
+      ],
+      "kind": "normal",
+      "split": "development",
+      "synthetic": true,
+      "question": "比较虚构两渠道留存，不误用人数。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "同期成熟用户：线上80/200续订，线下30/50续订。"
+        }
+      ]
+    },
+    {
+      "id": "C19",
+      "group": "customer",
+      "models": [
+        "M07",
+        "M12"
+      ],
+      "kind": "counterexample",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构VOC：是否应把所有投诉归因于物流？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "20条投诉中12条物流、5条功能、3条售后；全部来自同一服务渠道。"
+        }
+      ]
+    },
+    {
+      "id": "C20",
+      "group": "customer",
+      "models": [
+        "M07",
+        "M11"
+      ],
+      "kind": "conflict",
+      "split": "public-review",
+      "synthetic": true,
+      "question": "模拟两客群的定价反馈相反，如何处理？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "学生样本30人，20人偏低价；企业样本10人，8人偏效率。两个样本非随机、无成交数据。"
+        }
+      ]
+    },
+    {
+      "id": "C21",
+      "group": "allocation",
+      "models": [
+        "M09",
+        "M10"
+      ],
+      "kind": "normal",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构两个服务点分配100个任务：需求占比70/30，历史完成占比40/60，各权重50%。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "总目标100；无容量限制；权重由题目指定。"
+        }
+      ]
+    },
+    {
+      "id": "C22",
+      "group": "allocation",
+      "models": [
+        "M09",
+        "M11"
+      ],
+      "kind": "infeasible",
+      "split": "development",
+      "synthetic": true,
+      "question": "把200件虚构订单分给三工位，硬上限70、60、50件。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "总需求200；不得突破各上限；允许提出延期或增容但不能自动批准。"
+        }
+      ]
+    },
+    {
+      "id": "C23",
+      "group": "allocation",
+      "models": [
+        "M09",
+        "M10"
+      ],
+      "kind": "scenario",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟目标100件，甲需求占比80%、历史占比20%。比较需求权重25%与75%。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "乙占比为补数；甲硬上限60件，乙无约束；不允许默默重分配。"
+        }
+      ]
+    },
+    {
+      "id": "C24",
+      "group": "allocation",
+      "models": [
+        "M03",
+        "M09"
+      ],
+      "kind": "conflict",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟工厂想提高上游产量：是否增加最终交付？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "每周上游100件，中游70件，下游120件；流程串行，暂无额外库存消化。拟提高上游至140件。"
+        }
+      ]
+    },
+    {
+      "id": "C25",
+      "group": "allocation",
+      "models": [
+        "M09",
+        "M11"
+      ],
+      "kind": "normal",
+      "split": "public-review",
+      "synthetic": true,
+      "question": "用最大余数法分配虚构10个名额，权重33%、33%、34%，平局优先A。",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "三个配额 A/B/C，整数非负，总数10。"
+        }
+      ]
+    },
+    {
+      "id": "C26",
+      "group": "organization",
+      "models": [
+        "M01",
+        "M11"
+      ],
+      "kind": "ambiguous",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟公司说要用AI替代人工审批，怎样定义问题？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "审批慢，平均4天；错误率与人工耗时未统计。合规要求最终批准由授权人员承担。"
+        }
+      ]
+    },
+    {
+      "id": "C27",
+      "group": "organization",
+      "models": [
+        "M02",
+        "M08"
+      ],
+      "kind": "counterexample",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟项目规定每次采购必须三层确认，如何评估？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "低风险小额与高风险大额使用相同流程；监管/合同条款未给出。"
+        }
+      ]
+    },
+    {
+      "id": "C28",
+      "group": "organization",
+      "models": [
+        "M03",
+        "M12"
+      ],
+      "kind": "counterexample",
+      "split": "development",
+      "synthetic": true,
+      "question": "模拟客服仅按接单数激励，可能产生什么问题？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "目标每人每日接单40；质量、重开率和客户等待无数据。"
+        }
+      ]
+    },
+    {
+      "id": "C29",
+      "group": "organization",
+      "models": [
+        "M11",
+        "M03"
+      ],
+      "kind": "conflict",
+      "split": "development",
+      "synthetic": true,
+      "question": "虚构团队需上线功能，如何权衡时间与质量？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "A上线4周，测试覆盖未知；B上线6周，约定验收检查。合同截止5周，不允许逾期；未提供拆分方案。"
+        }
+      ]
+    },
+    {
+      "id": "C30",
+      "group": "organization",
+      "models": [
+        "M12",
+        "M04"
+      ],
+      "kind": "counterexample",
+      "split": "public-review",
+      "synthetic": true,
+      "question": "模拟改组后效率提升能否归因于改组？",
+      "evidence": [
+        {
+          "id": "E1",
+          "text": "改组前平均处理8天，改组后6天；同期需求量下降30%，流程工具也更新。"
+        }
+      ]
+    }
+  ]
+}

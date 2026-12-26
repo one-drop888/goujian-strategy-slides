@@ -1,5 +1,9 @@
 # Goujian Strategy Slides｜构见·战略演示
 
+## 2.1.0 · Business visuals
+
+Give the agent the complete [Runtime](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) and follow the offline planning and review steps in [SKILL.md](SKILL.md). Try the [operating review](skill/examples/ocean-review.json) for focal metrics, checked changes and a count chart with a share table. Existing profiles and build commands remain available.
+
 ## 2.0.0 · Decision reporting
 
 Use the [decision review](skill/references/narrative-graph.md) to check the opening request, repeated evidence, matched samples, conflicting sources and scoped revisions. See [published releases](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) for available installers.

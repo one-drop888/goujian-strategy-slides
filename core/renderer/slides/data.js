@@ -1,11 +1,18 @@
 const { createPrimitives } = require('../primitives/base');
 const { createChartHelper, labelOptions } = require('../charts');
 function createDataRenderers(pptx, style, spec) {
-  const {base, finish, text, line, C, F, left, width} = createPrimitives(pptx, style);
+  const primitives = createPrimitives(pptx, style);
+  const {base, finish, text, line, C, F, left, width} = primitives;
   const charts = createChartHelper(style), tableTokens = style.tokens.table;
+  const {editorial,variancePlan,rowInk} = require('../editorial');
+  const layout = style.style.editorial_layout === true
+    ? editorial(primitives,style) : null;
   const zh = (spec.lang || 'zh-CN').startsWith('zh');
   function drawTable(slide, headers, rows, s, widths) {
     const numeric = (v) => typeof v === 'number' || /^[+−-]?[\d,.]+\s*(%|pp|万元|万)?$/.test(String(v));
+    const plan = variancePlan(s);
+    const numericColumns = headers.map((_,j) => j>0 && rows.every(r => numeric(r[j]) ||
+      /^[+−-]?[\d,.]+(?:个百分点|台|件|天|小时|元|家|%|pp)$/.test(String(r[j]))));
     const cells = [headers.map(t => ({text:String(t),options:{bold:true,fill:tableTokens.headerFill,color:tableTokens.headerText}})),
       ...rows.map((row,i) => row.map((v,j) => ({text:String(v ?? ''),options:{
         align: numeric(v) && j>0 ? 'right' : 'left',
@@ -14,11 +21,30 @@ function createDataRenderers(pptx, style, spec) {
         fill: s.highlightRows?.includes(i) ? style.tokens.accentSoft :
           style.style.table_banding && i%2===1 ? tableTokens.bandFill : tableTokens.bodyFill,
       }})))];
+    if (layout || plan) {
+      cells.forEach((row,i)=>{
+        const ink=i && plan ? rowInk(plan[i-1],style.background) : null;
+        row.forEach(({options},j)=>{
+          options.align=numericColumns[j]?'right':'left';
+          if (i && j===0) options.bold=true;
+          if (ink) {
+            options.fill=ink.fill;
+            options.color=ink.color;
+          }
+          if (i && plan && j===s.row_variance.change) options.bold=true;
+        });
+      });
+    }
     const rowH = Math.min(.87, 4.5/(rows.length+1));
+    const h=6.45-slide._bodyTop;
+    const height=layout?Math.min(.86,(h-.12)/(rows.length+1)):rowH;
+    const fontSize=layout ? Math.min(F.tableSize,headers.length>6?14:16,Math.floor((height-.084)*52)) : null;
+    if(layout && fontSize<12) throw Error('Split the table or shorten its title to keep 12pt type');
     slide.addTable(cells, {
-      x:left,y:1.85,w:width,colW:widths?.map(v=>v*width),
-      rowH, fontFace:F.cjk,fontSize:headers.length>6?Math.max(12,F.tableSize-2):F.tableSize, color:tableTokens.bodyText,
-      margin:[5,8,5,8], valign:'mid', autoPage:false,
+      ...(layout?{scene:{space:'slide'}}:{}),
+      x:left,y:layout?slide._bodyTop+.08:1.85,w:width,colW:widths?.map(v=>v*width),
+      rowH:height, fontFace:F.cjk,fontSize:fontSize??(headers.length>6?Math.max(12,F.tableSize-2):F.tableSize), color:tableTokens.bodyText,
+      margin:layout?[2,7,2,7]:[5,8,5,8], valign:layout?'middle':'mid', autoPage:false,
       border:[{type:'solid',pt:.5,color:tableTokens.border},{type:'solid',pt:0,color:style.background},
         {type:'solid',pt:.5,color:tableTokens.border},{type:'solid',pt:0,color:style.background}],
     });
@@ -47,7 +73,7 @@ function createDataRenderers(pptx, style, spec) {
     finish(slide,s);
   }
   function chart(s) {
-    const slide=pptx.addSlide(); base(slide,s);
+    const slide=pptx.addSlide(); const b=base(slide,s);
     const kind=s.chartType || 'bar';
     const map={bar:pptx.ChartType.bar,column:pptx.ChartType.bar,line:pptx.ChartType.line,area:pptx.ChartType.area,
       pie:pptx.ChartType.pie,doughnut:pptx.ChartType.doughnut};
@@ -63,8 +89,9 @@ function createDataRenderers(pptx, style, spec) {
     const numberFormat=s.numberFormat||(pieLike?'0%':'0.##');
     const labelStrategy=style.encoding?style.encoding.encodingPlan(s).label_strategy:null;
     const labelDefaults={showValue:['bar','column'].includes(kind)||pieLike,showLabel:pieLike,showPercent:pieLike,showCatName:false,showSerName:false};
+    const exhibit = layout || (s.share_table && editorial(primitives,style));
     const options=charts.options({
-      x:left,y:2.12,w:s.insight?8.25:width,h:4.32,
+      ...(exhibit?exhibit.exhibit(slide,s,b,series):{x:left,y:2.12,w:s.insight?8.25:width,h:4.32}),
       showLegend:pieLike||series.length>1,
       ...labelOptions(kind,labelStrategy,labelDefaults),
       showLeaderLines:pieLike,
@@ -84,6 +111,7 @@ function createDataRenderers(pptx, style, spec) {
     if(['bar','column','area'].includes(kind)) options.valAxisMinVal=charts.valueAxisMin(finite,s.axisMin);
     else if(s.axisMin!=null) options.valAxisMinVal=s.axisMin;
     slide.addChart(map[kind],series,options);
+    if(exhibit) return finish(slide,s);
     const axisText=[s.unit,s.period,s.axis_note].filter(Boolean).join(' · ');
     text(slide,axisText,left,1.73,8,.27,{fontSize:11,color:C.muted});
     if(s.insight) {

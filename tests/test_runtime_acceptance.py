@@ -18,10 +18,10 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def make_candidate(root, version='2.0.0', extra_files=(), scripts=None):
+def make_candidate(root, version='2.1.0', extra_files=(), scripts=None):
     root = Path(root)
     (root / 'distribution').mkdir(parents=True, exist_ok=True)
-    files = [f'asset-{index:03d}.txt' for index in range(185)]
+    files = [f'asset-{index:03d}.txt' for index in range(188)]
     for relative in files:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,7 @@ class CandidateEvidenceTests(unittest.TestCase):
     def test_expected_candidate_identity_passes(self):
         evidence = acceptance.candidate_runtime_evidence(self.root)
         self.assertEqual(evidence['status'], 'PASS', evidence['failures'])
-        self.assertEqual(evidence['declared_runtime_files'], 185)
+        self.assertEqual(evidence['declared_runtime_files'], 188)
         self.assertTrue(evidence['source_only_members_absent'])
 
     def test_wrong_candidate_version_is_rejected(self):
@@ -156,13 +156,13 @@ class ContractAndSourceTests(unittest.TestCase):
     def test_only_the_frozen_current_contract_is_accepted(self):
         rule = acceptance.contract_rule(acceptance.CONTRACT_NAME)
         self.assertEqual(rule['baseline_version'], '1.3.2')
-        self.assertEqual(rule['candidate_version'], '2.0.0')
+        self.assertEqual(rule['candidate_version'], '2.1.0')
         with self.assertRaises(ValueError):
             acceptance.contract_rule('CAPABILITY_PARITY_V1_3_0_TO_V1_3_1')
 
     def test_real_source_tree_keeps_source_only_members(self):
         manifest = json.loads((ROOT / 'distribution/runtime-manifest.json').read_text(encoding='utf-8'))
-        self.assertEqual(len(manifest['runtime_files']), 185)
+        self.assertEqual(len(manifest['runtime_files']), 188)
         for relative in acceptance.SOURCE_ONLY_MEMBERS:
             self.assertNotIn(relative, manifest['runtime_files'])
             self.assertTrue((ROOT / relative).is_file(), relative)

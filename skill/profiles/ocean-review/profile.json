@@ -1,0 +1,18 @@
+{
+  "id": "ocean-review",
+  "name": "Ocean Review",
+  "purpose": "Executive reviews, proposals, results and product milestones",
+  "canvas": "wide",
+  "background": "FFFFFF",
+  "font": {"latin":"Noto Sans","cjk":"Noto Sans CJK SC","title_size":31,"body_size":17},
+  "colors": {
+    "text":"102D50", "muted":"475F77", "accent":"0067B8",
+    "secondary_accent":"087570", "accent_soft":"E7F2FE", "panel":"F1F6FA", "line":"CFDDE8"
+  },
+  "style": {
+    "margin_x":0.64, "density":"medium-high", "title_rule":"none",
+    "table_header":"solid", "table_banding":true, "metric_style":"open",
+    "chart_grid":"light", "cover_treatment":"editorial",
+    "table_size":16, "chart_size":13, "editorial_layout":true
+  }
+}

@@ -11,7 +11,7 @@ reasoning reports and analytics data are compared with the existing
 capability_parity functions.
 
 The baseline must be the locked v1.3.2 Runtime ZIP. Versions and the baseline
-SHA256 are fixed by CAPABILITY_PARITY_V1_3_2_TO_V2_0_0; callers cannot supply
+SHA256 are fixed by CAPABILITY_PARITY_V1_3_2_TO_V2_1_0; callers cannot supply
 alternative versions or hashes.
 
 All Spec/PPTX/scene/QA/log/render/Montage evidence is retained under an
@@ -41,7 +41,7 @@ if str(ROOT) not in sys.path:
 
 from scripts import capability_parity as parity  # noqa: E402
 
-CONTRACT_NAME = parity.CAPABILITY_PARITY_V1_3_2_TO_V2_0_0
+CONTRACT_NAME = parity.CAPABILITY_PARITY_V1_3_2_TO_V2_1_0
 CONTRACT = parity.CONTRACTS[CONTRACT_NAME]
 SOURCE_ONLY_MEMBERS = (
     'scripts/package_runtime.py',
@@ -292,8 +292,8 @@ def candidate_runtime_evidence(root):
         'SKILL.md version': (version_from_skill(skill_path), CONTRACT['candidate_version']),
         'manifest schema_version': (manifest.get('schema_version'), CONTRACT['candidate_version']),
         'manifest distribution': (manifest.get('distribution'), 'runtime'),
-        'manifest declared files': (len(files), 185),
-        'manifest unique files': (len(set(files)), 185),
+        'manifest declared files': (len(files), 188),
+        'manifest unique files': (len(set(files)), 188),
     }
     for label, (actual, wanted) in expected.items():
         if actual != wanted:

@@ -79,6 +79,18 @@ function createMultimodalRenderers(pptx,style,spec,assets) {
         panels=s.asset_ids.map((id,i)=>({id:`image-${i}`,kind:'image',asset_id:id}));
         if(s.composition==='multimodal-split')panels.push({id:'interpretation',kind:'text',text:s.insight||s.body,provenance:{kind:'derived_insight',render_mode:'editable'}});
       }
+      // Three frames in reading order. Keep documents at their natural aspect.
+      if(style.style.editorial_layout && s.composition==='multimodal-gallery' &&
+         panels.length===3 && panels.every(p=>p.kind==='image')) {
+        const w=(b.w-2*gap)/3;
+        panels.forEach((p,i)=>{
+          const asset=assets.map.get(p.asset_id);
+          require('../editorial').fitLine(asset.caption||asset.attribution||asset.source,
+            F.cjk,11,11,w);
+          panel(slide,p,{x:b.x+i*(w+gap),y:b.y,w,h:b.h},s);
+        });
+        return finish(slide,s);
+      }
       const cols=panels.length===1?1:2,rows=Math.ceil(panels.length/cols),cw=(b.w-gap*(cols-1))/cols,ch=(b.h-gap*(rows-1))/rows;
       panels.forEach((p,i)=>panel(slide,p,{x:b.x+(i%cols)*(cw+gap),y:b.y+Math.floor(i/cols)*(ch+gap),w:cw,h:ch},s));
     }

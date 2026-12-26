@@ -50,6 +50,7 @@ for(const id of fs.readdirSync(path.join(root,'skill/profiles'))) {
  const p=loadProfile(id,root);assert.deepEqual(schemaErrors('profile',p),[]);
  const s=resolveStyle(p);signatures.push(JSON.stringify({font:s.font,layout:s.layout,style:s.style}));
 }
-assert.equal(new Set(signatures).size,15,'Profiles must differ beyond color');
+assert.equal(signatures.length,16);
+assert.equal(new Set(signatures).size,signatures.length,'Profiles must differ beyond color');
 assert(schemaErrors('profile',{...loadProfile('minimal',root),canvas:'standard'}).length);
 console.log('PASS: schema boundaries, routing, capacities, planner and profile differentiation');

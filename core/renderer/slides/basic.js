@@ -6,8 +6,11 @@ const {createChartHelper,labelOptions}=require('../charts');
 
 function createSlideRenderers(pptx, style, spec) {
   const { createPrimitives } = require('../primitives/base');
-  const { base, finish, notes, text, line, C, F, W, H, left, right, width } = createPrimitives(pptx, style);
+  const primitives = createPrimitives(pptx, style);
+  const { base, finish, notes, text, line, C, F, W, H, left, right, width } = primitives;
   const charts = createChartHelper(style);
+  const layout = style.style.editorial_layout === true
+    ? require('../editorial').editorial(primitives,style) : null;
   const body = style.layout?.bodySize || F.bodySize || 15;
 
   const txt=(v)=>v==null?'':String(v);
@@ -16,6 +19,7 @@ function createSlideRenderers(pptx, style, spec) {
 
   function cover(s) {
     const slide=pptx.addSlide(); slide.background={color:style.background};
+    if(layout) return layout.cover(slide,s,spec);
     const flow=resolveTitle({...s,title:s.title||spec.title},{...F,titleSize:Math.max(36,F.titleSize+10)},width);
     const ty=2.03,sy=ty+flow.h+.35,ruleY=Math.max(5.73,(flow.subtitleH?sy+flow.subtitleH:ty+flow.h)+.4);
     if(ruleY>6.25)throw Error('Cover heading needs a shorter title/subtitle');
@@ -41,6 +45,10 @@ function createSlideRenderers(pptx, style, spec) {
 
   function statement(s) {
     const slide=pptx.addSlide(); const b=base(slide,s);
+    if(layout && s.type==='statement' && !s.decision_points?.length &&
+       !/[\r\n]/.test(s.statement||s.body) &&
+       require('../../planner/title').measure(s.statement||s.body,F.cjk,32).width<=b.w)
+      return layout.reveal(slide,s,b);
     if(s.decision_points?.length) {
       text(slide,balancedWrap(s.statement||s.body,F.cjk,F.bodySize+10,b.w*.54).join('\n'),b.x,b.y+.45,b.w*.54,b.h-1,{fontSize:F.bodySize+10,bold:true,valign:'top',scene:{space:'slide'}});
       const x=b.x+b.w*.62,w=b.w*.38,rh=b.h/s.decision_points.length;
@@ -57,7 +65,8 @@ function createSlideRenderers(pptx, style, spec) {
   }
 
   function summary(s) {
-    const slide=pptx.addSlide(); base(slide,s);
+    const slide=pptx.addSlide(); const b=base(slide,s);
+    if(layout) return layout.summary(slide,s,b);
     const rowH=Math.min(1.14,4.65/s.items.length);
     s.items.forEach((it,i)=>{
       const y=1.94+i*rowH;
@@ -97,6 +106,8 @@ function createSlideRenderers(pptx, style, spec) {
         text(slide,String(it.delta||it.note||'').replace(/ · /g,'\n'),x,y+(s.items.length>4?1.14:1.45),w,s.items.length>4?.4:.62,{fontSize:s.items.length>4?10:11,color:C.muted,valign:'top',scene:{space:'slide'}});
       });finish(slide,s);return;
     }
+    if(layout && s.items.length<=4 && s.items.filter(x=>x.highlight===true).length===1)
+      return layout.focus(slide,s,b);
     const six=s.items.length===6,cols=columns(six?3:s.items.length,.32,left,width);
     s.items.forEach((it,i)=>{
       const {x,w}=cols[six?i%3:i]; const emphasis=it.highlight===true;
@@ -132,7 +143,27 @@ function createSlideRenderers(pptx, style, spec) {
   }
 
   function process(s) {
-    const slide=pptx.addSlide(); base(slide,s);
+    const slide=pptx.addSlide(); const b=base(slide,s);
+    if(layout && s.items.length>=2) {
+      const n=s.items.length,step=b.w/n,cy=b.y+b.h*.34;
+      const active=s.items.filter(it=>it.highlight===true).length;
+      s.items.forEach((it,i)=>{
+        const cx=b.x+step*(i+.5),x=cx-step/2+.09,w=step-.18;
+        const highlight=it.highlight===true, color=highlight||!active?C.accent:C.muted;
+        if(i<n-1)slide.addShape(pptx.ShapeType.line,{
+          x:cx+.34,y:cy,w:step-.68,h:0,line:{color:C.muted,width:1.6,endArrowType:'triangle'},
+          scene:{space:'slide',role:'rule'}});
+        slide.addShape(pptx.ShapeType.ellipse,{x:cx-.27,y:cy-.27,w:.54,h:.54,
+          fill:{color:highlight?C.accent:C.accentSoft},line:{transparency:100},scene:{space:'slide',role:'decoration'}});
+        layout.put(slide,String(i+1),cx-.23,cy-.21,.46,.42,17,true,
+          highlight?style.background:C.accent,{align:'center'});
+        const title=itemTitle(it),note=itemNote(it);
+        if(!title.trim())throw Error('Each step needs a short action title');
+        layout.put(slide,title,x,cy+.45,w,.78,17,true,color,{align:'center',valign:'top'});
+        layout.put(slide,note,x,cy+1.28,w,b.y+b.h-cy-1.28,14,false,C.text,{align:'center',valign:'top'});
+      });
+      return finish(slide,s);
+    }
     const cols=columns(s.items.length,.32,left,width);
     line(slide,left,2.56,width,C.line,1.5);
     s.items.forEach((it,i)=>{

@@ -81,6 +81,11 @@ function validateDeck(spec) {
         if(!(s.root||s.center||s.statement)) fail('root/center/statement is required');
         if(items?.some(it=>(it.children||[]).length>3)) fail('at most 3 children per branch');
       }
+      if(s.share_total!==undefined && s.share_table===undefined) fail('share_total requires share_table');
+      if(s.share_table!==undefined) {
+        if(renderer!=='chart') fail('share_table requires a native chart');
+        else require('../renderer/editorial').shares(s,s.series||[]);
+      }
       if(renderer==='chart') {
         if(!s.series?.length&&!(s.bins&&s.type==='histogram')) fail('nonempty series are required');
         if(s.type==='histogram'&&!s.bins) fail('histogram requires explicit numeric bins and counts');
@@ -102,6 +107,10 @@ function validateDeck(spec) {
           if(s.series?.length!==1||values.some(v=>v===null||v<0)||!values.some(v=>v>0)) fail('pie/doughnut requires one nonnegative series with a positive total and no missing values');
         }
         if(s.bins&&!['column','bar'].includes(s.chartType||'')) fail('histogram bins require a bar/column chart');
+      }
+      if(s.row_variance!==undefined) {
+        if(renderer!=='table') fail('row_variance requires a table');
+        else require('../renderer/editorial').variancePlan(s);
       }
       if(renderer==='table') {
         if(!s.headers?.length||!s.rows?.length) fail('headers and rows are required');

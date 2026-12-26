@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version (must be 2.0.0)"
+        description: "Release version (must be 2.1.0)"
         required: true
         type: string
       expected_sha:
@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: "2.0.0"
+      VERSION: "2.1.0"
       EXPECTED_SHA: ${{ inputs.expected_sha }}
       V13_BASELINE_COMMIT: f592ff82b2399fb3e08f3d9128f92a1d82039065
       V13_BASELINE_TAG_OBJECT: 5af41b05281c043dded880fc2ffe19ddb69f667c
@@ -43,14 +43,14 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          test "$VERSION" = "2.0.0"
+          test "$VERSION" = "2.1.0"
           printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.EXPECTED_SHA }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify approved commit, remote main and V2.0.0 metadata
+      - name: Verify approved commit, remote main and V2.1.0 metadata
         env:
           VERSION: ${{ inputs.version }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
@@ -63,7 +63,7 @@ jobs:
           test "$(node -p "require('./package-lock.json').packages[''].version")" = "$VERSION"
           test "$(node -p "require('./distribution/runtime-package.json').version")" = "$VERSION"
           test "$(node -p "require('./distribution/runtime-manifest.json').schema_version")" = "$VERSION"
-          grep -q 'version: "2.0.0"' SKILL.md
+          grep -q 'version: "2.1.0"' SKILL.md
       - name: Fetch and verify the immutable V1.3.0, V1.3.1 and V1.2.1 baselines
         run: |
           set -euo pipefail
@@ -150,18 +150,18 @@ jobs:
           npm run benchmark -- --render
           npm run --silent doctor -- --json > out/release-doctor.json
           npm run qa:example
-      - name: V2.0.0 showcase, relationships and exact V1.2.1 before/after
+      - name: V2.1.0 showcase, relationships and exact V1.2.1 before/after
         run: |
           set -euo pipefail
           node scripts/build_showcase.js --no-previews --baseline-root "$V12_BASELINE_ROOT" | tee out/v13-release-showcase-summary.json
           node - <<'JS'
           const fs = require('fs');
           const manifest = JSON.parse(fs.readFileSync('out/v1.3-showcase/showcase.manifest.json', 'utf8'));
-          if (manifest.version !== '2.0.0') throw new Error('showcase version is not 2.0.0');
+          if (manifest.version !== '2.1.0') throw new Error('showcase version is not 2.1.0');
           if (manifest.baseline?.version !== '1.2.1') throw new Error('baseline version is not 1.2.1');
           if (manifest.baseline?.declared_commit !== process.env.V12_BASELINE_COMMIT) throw new Error('V1.2.1 baseline commit does not match the immutable tag');
           if (!manifest.baseline?.immutable) throw new Error('V1.2.1 baseline source changed during the run');
-          if (!(manifest.matrix.status === 'PASS' && manifest.gallery.status === 'PASS' && manifest.ledger.status === 'PASS')) throw new Error('a V2.0.0 suite is not PASS');
+          if (!(manifest.matrix.status === 'PASS' && manifest.gallery.status === 'PASS' && manifest.ledger.status === 'PASS')) throw new Error('a V2.1.0 suite is not PASS');
           if (manifest.matrix?.fixture_counts?.cells !== 96 || manifest.matrix?.fixture_counts?.accepted !== 72 || manifest.matrix?.fixture_counts?.rejected !== 24) throw new Error('the native chart matrix no longer reports 96/72/24 outcomes');
           if (!manifest.scenarios.length || !manifest.scenarios.every(item =>
             item.status === 'PASS' && ['PASS', 'PASS_WITH_NOTES'].includes(item.comparison.status) && item.comparison.same_raw_bytes === true)) {
@@ -211,7 +211,7 @@ jobs:
             --json out/release-capability-parity-v130-v131.json
           python3 scripts/capability_parity.py "$V131_BASELINE_ROOT" "$GITHUB_WORKSPACE" \
             --baseline-zip "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" \
-            --contract CAPABILITY_PARITY_V1_3_1_TO_V2_0_0 \
+            --contract CAPABILITY_PARITY_V1_3_1_TO_V2_1_0 \
             --json out/release-capability-parity.json
           python3 - <<'PY'
           import json
@@ -220,7 +220,7 @@ jobs:
               ('out/release-capability-parity-v130-v131.json',
                'CAPABILITY_PARITY_V1_3_0_TO_V1_3_1', '1.3.0', '1.3.1'),
               ('out/release-capability-parity.json',
-               'CAPABILITY_PARITY_V1_3_1_TO_V2_0_0', '1.3.1', '2.0.0'),
+               'CAPABILITY_PARITY_V1_3_1_TO_V2_1_0', '1.3.1', '2.1.0'),
           )
           for path, contract, baseline, candidate in checks:
               result = json.loads(Path(path).read_text(encoding='utf-8'))
@@ -230,7 +230,7 @@ jobs:
               assert result['candidate']['version'] == candidate, (path, result['candidate']['version'])
               assert result['visual_review'] == 'NOT_RUN', path
               assert result['company_platform_security'] == 'NOT_VERIFIED', path
-          print('PASS: V1.3.0 -> V1.3.1 and V1.3.1 -> V2.0.0 capability parity; visual review remains NOT_RUN')
+          print('PASS: V1.3.0 -> V1.3.1 and V1.3.1 -> V2.1.0 capability parity; visual review remains NOT_RUN')
           PY
       - name: Keep tracked source clean before packaging or tagging
         run: |
@@ -276,9 +276,9 @@ jobs:
                           expected = git_bytes(relative)
                       assert archive.read(name) == expected, f'{relative} differs from the approved commit'
                   return len(names)
-          runtime = Path('dist/goujian-strategy-slides-v2.0.0.zip')
-          source = Path('dist/goujian-strategy-slides-v2.0.0-source.zip')
-          showcase = Path('dist/goujian-strategy-slides-v2.0.0-showcase.zip')
+          runtime = Path('dist/goujian-strategy-slides-v2.1.0.zip')
+          source = Path('dist/goujian-strategy-slides-v2.1.0-source.zip')
+          showcase = Path('dist/goujian-strategy-slides-v2.1.0-showcase.zip')
           runtime_count = verify(runtime, True)
           source_count = verify(source, False)
           showcase_count = verify(showcase, True, generated_prefix='out/v1.3-showcase/')
@@ -301,9 +301,9 @@ jobs:
           import hashlib, json
           from pathlib import Path
           pairs = [
-              ('dist/goujian-strategy-slides-v2.0.0.zip', 'out/release-rebuild-runtime.zip'),
-              ('dist/goujian-strategy-slides-v2.0.0-source.zip', 'out/release-rebuild-source.zip'),
-              ('dist/goujian-strategy-slides-v2.0.0-showcase.zip', 'out/release-rebuild-showcase.zip'),
+              ('dist/goujian-strategy-slides-v2.1.0.zip', 'out/release-rebuild-runtime.zip'),
+              ('dist/goujian-strategy-slides-v2.1.0-source.zip', 'out/release-rebuild-source.zip'),
+              ('dist/goujian-strategy-slides-v2.1.0-showcase.zip', 'out/release-rebuild-showcase.zip'),
           ]
           for first, second in pairs:
               left = hashlib.sha256(Path(first).read_bytes()).hexdigest()
@@ -451,9 +451,9 @@ jobs:
           manifest = json.loads((root / 'distribution/runtime-manifest.json').read_text(encoding='utf-8'))
           files = manifest['runtime_files']
           assert manifest['distribution'] == 'runtime'
-          assert len(files) == 185 and len(set(files)) == 185
+          assert len(files) == 188 and len(set(files)) == 188
           assert 'package.json' not in files
-          assert len(names) == 186
+          assert len(names) == 189
           for relative in ('scripts/package_runtime.py', 'scripts/security_preflight.py',
                            'skill/reasoning/fixtures/hostile-source/plan.json',
                            'skill/reasoning/fixtures/hostile-source/sources/hostile.md'):
@@ -483,7 +483,7 @@ jobs:
               if any(part in excluded for part in parts) or relative == 'package.json' or relative.endswith('.pyc'):
                   continue
               files[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
-          assert len(files) == 185, len(files)
+          assert len(files) == 188, len(files)
           payload = {
               'count': len(files),
               'package_json_excluded': 'mapped development metadata; must equal distribution/runtime-package.json and must not be restored or overlaid',
@@ -664,7 +664,7 @@ jobs:
           result = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
           version = sys.argv[2]
           assert result['status'] == 'PASS', result['failures']
-          assert result['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
+          assert result['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_1_0'
           assert result['contract']['candidate_version'] == version, result['contract']
           assert result['contract']['baseline_version'] == '1.3.2', result['contract']
           execution = result['execution']
@@ -833,7 +833,7 @@ jobs:
               if any(part in excluded for part in parts) or relative == 'package.json' or relative.endswith('.pyc'):
                   continue
               files[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
-          assert len(files) == 185, len(files)
+          assert len(files) == 188, len(files)
           payload = {'count': len(files), 'files': files}
           Path(sys.argv[2]).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           print(f'PASS: recorded {len(files)} protected runtime production hashes after the documented tasks')
@@ -845,9 +845,9 @@ jobs:
 
           before = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
           after = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
-          assert before['count'] == after['count'] == 185, (before['count'], after['count'])
+          assert before['count'] == after['count'] == 188, (before['count'], after['count'])
           assert before['files'] == after['files'], 'a protected runtime production file changed during clean-install acceptance'
-          print('PASS: all 185 protected runtime production files are unchanged; package.json remains the explicit mapped dev-metadata exception')
+          print('PASS: all 188 protected runtime production files are unchanged; package.json remains the explicit mapped dev-metadata exception')
           PY
           test "$(sha256sum package.json | cut -d' ' -f1)" = "$(sha256sum distribution/runtime-package.json | cut -d' ' -f1)"
           digest="$(sha256sum "$GITHUB_WORKSPACE/dist/goujian-strategy-slides-v$VERSION.zip" | cut -d' ' -f1)"
@@ -859,7 +859,7 @@ jobs:
           from pathlib import Path
 
           rebuilt = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-          assert rebuilt['entries'] == 186, rebuilt['entries']
+          assert rebuilt['entries'] == 189, rebuilt['entries']
           assert rebuilt['sha256'] == sys.argv[2], (rebuilt['sha256'], sys.argv[2])
           print(f'PASS: the Source packager reproduced the clean installation byte-identically from data only ({sys.argv[2]})')
           PY
@@ -909,7 +909,7 @@ jobs:
               },
               'runtime_manifest': {
                   'declared_runtime_files': before['count'],
-                  'archive_entries': 186,
+                  'archive_entries': 189,
                   'mapped_package_json_is_dev_metadata': True,
                   'package_json_equals_runtime_package_mapping': True,
                   'protected_runtime_files_exclude_mapped_package_json': True,
@@ -1011,7 +1011,7 @@ jobs:
           assert clean_install['visual_qa'] == 'NOT_RUN', clean_install['visual_qa']
           assert clean_install['company_platform_security'] == 'NOT_VERIFIED'
           assert runtime_acceptance['status'] == 'PASS', runtime_acceptance['failures']
-          assert runtime_acceptance['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
+          assert runtime_acceptance['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_1_0'
           assert runtime_acceptance['contract']['candidate_version'] == version
           assert runtime_acceptance['contract']['baseline_version'] == '1.3.2'
           assert runtime_acceptance['contract']['locked_baseline_zip_sha256'] == \
@@ -1461,7 +1461,7 @@ jobs:
     permissions:
       contents: write
     env:
-      VERSION: "2.0.0"
+      VERSION: "2.1.0"
       EXPECTED_SHA: ${{ inputs.expected_sha }}
       V13_BASELINE_COMMIT: f592ff82b2399fb3e08f3d9128f92a1d82039065
       V13_BASELINE_TAG_OBJECT: 5af41b05281c043dded880fc2ffe19ddb69f667c
@@ -1476,7 +1476,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          test "$VERSION" = "2.0.0"
+          test "$VERSION" = "2.1.0"
           printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -1531,7 +1531,7 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$EXPECTED_SHA"
           test "$(node -p "require('./package.json').version")" = "$VERSION"
           test "$(node -p "require('./distribution/runtime-package.json').version")" = "$VERSION"
-          grep -q 'version: "2.0.0"' SKILL.md
+          grep -q 'version: "2.1.0"' SKILL.md
           python3 - "$VERSION" "$EXPECTED_SHA" "$RUN_ID" "$RUN_ATTEMPT" <<'PY'
           import hashlib, json, os, sys
           from pathlib import Path
@@ -1556,7 +1556,7 @@ jobs:
               path = Path('dist') / report
               assert path.is_file(), path
               assert hashlib.sha256(path.read_bytes()).hexdigest() == section['report_sha256'], label
-          assert runtime_acceptance.get('contract') == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
+          assert runtime_acceptance.get('contract') == 'CAPABILITY_PARITY_V1_3_2_TO_V2_1_0'
           assert runtime_acceptance.get('coverage', {}).get('status') == 'PASS', runtime_acceptance
           assert runtime_acceptance['coverage']['matrix_cells'] == 96, runtime_acceptance
           assert runtime_acceptance['coverage']['matrix_accepted'] == 72, runtime_acceptance
@@ -1684,7 +1684,7 @@ jobs:
           PY
           gh release create "v$VERSION" --verify-tag \
             --title "Goujian Strategy Slides v$VERSION" \
-            --notes-file ../docs/V2_0_0_RELEASE_NOTES.md \
+            --notes-file ../docs/V2_1_0_RELEASE_NOTES.md \
             "goujian-strategy-slides-v$VERSION.zip" \
             "goujian-strategy-slides-v$VERSION-source.zip" \
             "goujian-strategy-slides-v$VERSION-showcase.zip" \
@@ -1743,7 +1743,7 @@ jobs:
           import sys
           from pathlib import Path
           rebuilt = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-          assert rebuilt['entries'] == 186, rebuilt['entries']
+          assert rebuilt['entries'] == 189, rebuilt['entries']
           assert rebuilt['sha256'] == sys.argv[2], (rebuilt['sha256'], sys.argv[2])
           print('PASS: the installed published runtime repackages byte-identically from the Source packager')
           PY

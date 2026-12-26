@@ -39,8 +39,8 @@ SOURCE_ONLY_MEMBERS = (
     'skill/reasoning/fixtures/hostile-source/plan.json',
     'skill/reasoning/fixtures/hostile-source/sources/hostile.md',
 )
-EXPECTED_RUNTIME_DECLARED = 185
-EXPECTED_RUNTIME_MEMBERS = 186
+EXPECTED_RUNTIME_DECLARED = 188
+EXPECTED_RUNTIME_MEMBERS = 189
 SOURCE_ONLY_COMMANDS = ('package', 'preflight')
 PRODUCTION_COMMANDS = ('validate:all', 'test', 'test:core')
 SOURCE_RELEASE_COMMANDS = ('package', 'package:source', 'preflight',

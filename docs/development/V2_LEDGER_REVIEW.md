@@ -1,3 +1,75 @@
+# V2 independent exact finding review — source-bound checkpoint
+
+**Decision: APPROVED_EXACT_CONTENT — exactly 38 text/code findings.**
+Independent Codex reviewer, 2026-12-26T04:51:46.171369+00:00. This re-adjudication is limited to
+the exact root Skill, file bytes, rule, line, severity, scanner and policy
+identities. It does not reuse the historical root approval. The underlying
+raw findings and original failed receipts remain unchanged.
+
+- Candidate commit `aa579f1acd1374ecad327a72cee4371ad71c2ae8`.
+- Push [run 51898847728, artifact 17893166316](https://github.com/one-drop888/goujian-strategy-slides/actions/runs/51898847728/artifacts/17893166316); ZIP SHA256
+  `c81d226bbfdbf18b276c9d45f5eed480383dae23a7c9d2b1aa78da3957b79be7`.
+- PR [run 51898851567, artifact 17892832875](https://github.com/one-drop888/goujian-strategy-slides/actions/runs/51898851567/artifacts/17892832875); ZIP SHA256
+  `db1c90e6d60db2fd3c94c45d55ed33e3a015b245a25604a3fcccea00e269f93f`.
+- Root Skill SHA256 `cdd9ddbae09edcc794615bc66f0186b6511204d8eb6ec83f4ddc1fefca150005` (previous
+  `724c3996ebb42b0a36f3390ec35c1757b60e59a7df9e571a1d9ed18790109ef3`).
+- Scanner 2.3.1, low-noise, fingerprint
+  `016a0d9c2bc9f0eabcf31aa1962130df1507c4d1fe98ee3fe3284f40c020f9c5`.
+
+| Evidence | Profile | Archive SHA256 | Raw scanner JSON SHA256 | Raw counts |
+|---|---|---|---|---|
+| Push | runtime | `7344a8ae5b2195fd51923b3ec4aafc3bece65d7abddb8cfcf7a08e1830ef7b24` | `ae9510ad031c3372be38c4b1e612b47b8e890da057679d4b86d25f8e36891cf6` | 27 LOW, 4 CRITICAL |
+| Push | source | `bf261c0bbf5715b8b6e181308047c4ac1d40013dabad6f67b4d21e16a1f31036` | `490fc666403138f258d5293a9e3db3bc1357693bc58fe87943e82822e9015156` | 160 LOW, 8 MEDIUM, 34 CRITICAL, 4 HIGH |
+| PR | runtime | `7344a8ae5b2195fd51923b3ec4aafc3bece65d7abddb8cfcf7a08e1830ef7b24` | `9cb14a887209335c9a23e1523f3ceb2c30445bab4b49e9da91a9e17ac07de21b` | 27 LOW, 4 CRITICAL |
+| PR | source | `bf261c0bbf5715b8b6e181308047c4ac1d40013dabad6f67b4d21e16a1f31036` | `e5d54c359589a92b721cdca9b9173956a0e9916bdc16d7488640d09eb518826e` | 160 LOW, 8 MEDIUM, 34 CRITICAL, 4 HIGH |
+
+Both independently downloaded evidence ZIPs match GitHub's artifact digests.
+Both archive hashes/lengths, snapshot hashes, raw JSON/SARIF/stdout/stderr
+descriptors and preflight hashes/lengths match their recorded receipts.
+Independent safe extraction recomputed the archive tree digests and file
+counts (186 Runtime, 460 Source). JSON analyzer/rule-contract/CEL health
+and SARIF execution/result counts independently validated. CI reports
+clean tree and source identity PASS for both profiles; this local review
+did not have the exact remote Git objects and therefore relies on those
+CI source-identity checks. Both receipts ended early at STALE_REVIEW, so
+they do not establish the later receipt checks or after-scan tree digest.
+Raw scanner exits remain 1. The actual negative scanner and PDF controls
+returned the expected blocking exits in both runs.
+
+Compared both fresh raw reports with the prior b6f866e evidence:
+all 38 Source / 4 Runtime blocking findings have identical IDs, rules,
+paths, severities, lines and snippets, with neither added nor removed
+blocking findings. Independently matched every flagged member SHA256
+against the previous ledger and current local source bytes. The exact
+unchanged flagged lines were re-examined: controlled local argument-array
+processes, authored inline test programs, inert fixture/detector strings,
+and a source-only hostile-document fixture. The root changed in only
+two statements that replace the old version-only render requirement with
+the fixed-source requirement; neither added a command route or changed
+the private-evidence trust boundary. The new source installer uses fixed
+local interpreter/argument arrays, pinned build tools and public archive
+hash and verifies local install provenance. Trusted local toolchain and
+environment remain prerequisites. No additional blocking finding appeared.
+
+Evaluating both fresh raw scans with the independently revised ledger gave
+38/4 exact matches, zero remaining blocking text/code findings and no
+applicable stale review (34 Source-only entries are not applicable in
+Runtime). Modified severity and duplicate raw match reject independently.
+This is not a complete package gate PASS: fresh final-commit scanning
+and complete receipt verification remain mandatory.
+
+Both fresh public advisory reports separately show PASS, 128 public
+coordinates, zero findings (including npm audit); this exact-finding
+review has no authority to approve dependencies, PDF policies, release
+workflow, CI or company platform and does not waive their checks.
+The earlier historical Pillow finding remains true for the earlier
+dependency snapshot. Final CI, complete archive receipts, non-publishing
+rehearsal and authorized publication remain mandatory. Static plus
+Python/Bash analysis is not JavaScript behavioral or semantic analysis,
+and the company-platform and native PowerPoint acceptance remain unverified.
+
+---
+
 # V2 independent exact finding review
 
 **Decision: APPROVED_EXACT_CONTENT — only the 38 enumerated text/code findings.**

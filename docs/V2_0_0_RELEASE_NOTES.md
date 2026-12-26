@@ -12,6 +12,10 @@ node core/semantics/narrative.js spec.json brief.json --out out/review.pptx
 
 复核会检查首个实质页的请求、页数、跨页重复候选、来源冲突、样本及比较基准、合计和指定修改范围。需要人工判断的重复页须先处理。原有普通稿件构建入口继续可用。
 
+## 安全依赖与安装
+
+图片处理及完整渲染使用固定官方修复源码的 Pillow 13.1.0.dev0，校验源码 SHA256、安装来源、构建依赖和原生功能。实时公告查询包括包版本和源码提交；发生告警或查询失败仍阻断发布。Python 3.9/3.10 继续支持无 Pillow 的核心层。请使用[安装说明](INSTALLATION.md)中的 Bootstrap 和系统构建前置条件。
+
 ## Scope and verification
 
 The optional reviewed build uses the same native PPTX renderer. Keep the brief and terminal output private. Verify factual accuracy, readability and audience fit independently. The comparison suite retains historical contracts and checks the installed candidate against the published 1.3.2 Runtime ZIP. A version string in source does not prove publication or enterprise approval. Use the release page to identify published artifacts.

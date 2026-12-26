@@ -136,7 +136,7 @@ python3.14 -m venv .venv-security
   --index-url https://pypi.org/simple \
   -r security/pdf-parser-requirements.txt
 .venv-security/bin/skill-scanner --version   # expects 2.3.1
-.venv-security/bin/python -c "import pypdf; print(pypdf.__version__)"  # 6.21.3
+.venv-security/bin/python -c "import pypdf; print(pypdf.__version__)"  # 7.4.2
 .venv-security/bin/python -m unittest tests.test_pdf_structural_review -v
 ```
 
@@ -596,7 +596,7 @@ confined to that isolated environment. This is not a legal block on the
 unmodified, non-redistributed tool. Confirm the distribution position only if
 the scanner environment itself is ever shipped to a third party.
 
-`pypdf` 6.21.3 is a separate BSD-3-Clause tool, installed from the official
+`pypdf` 7.4.2 is a separate BSD-3-Clause tool, installed from the official
 PyPI wheel whose SHA256 is pinned in `security/pdf-parser-requirements.txt`. It
 is also confined to the isolated scanner/verifier environments and is **not**
 in any Goujian archive, the product runtime, `package.json`, or Bootstrap. The

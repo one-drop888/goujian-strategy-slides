@@ -24,3 +24,5 @@ Before promoting the source route: require durable source identity, reproducible
 ## Production candidate
 
 The user authorized fixed official source installation. The production manifest now binds the exact upstream archive, and both Bootstrap and CI use the same source installer. PEP610 provenance, native features and actual fixed integer regressions are checked; the live advisory graph queries the public package version, Git commit and build tool versions. Re-run previews, complete independent package review, all three CI tiers, live advisory and release rehearsal before publishing.
+
+The isolated experiment is historical evidence at commit `e855088bbd4db2a778e8ed34729a1760980a2a3b`. Its locally installed wheel is deliberately not accepted by the new production source-provenance check. For current validation use the production CI and installer, not a wheel-only replay of the historical experiment.

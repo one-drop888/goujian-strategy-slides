@@ -52,6 +52,28 @@ class SecureDepsTests(unittest.TestCase):
                         {**good,'archive_info':{'hashes':{'sha256':secure.PILLOW_SHA256},'hash':'sha256='+'0'*64}}):
             self.assertFalse(secure.source_provenance_matches(changed))
 
+    def test_observed_import_and_native_features_must_match(self):
+        dist = mock.Mock()
+        dist.version = secure.PILLOW_VERSION
+        dist.read_text.return_value = json.dumps({
+            'url': secure.PILLOW_URL,
+            'archive_info': {'hashes': {'sha256': secure.PILLOW_SHA256}},
+        })
+        dist.locate_file.return_value = '/expected/PIL/__init__.py'
+        spec = mock.Mock()
+        spec.origin = '/other/PIL/__init__.py'
+        with mock.patch.object(secure.importlib.metadata, 'distribution', return_value=dist), \
+                mock.patch.object(secure.importlib.util, 'find_spec', return_value=spec):
+            self.assertIn('imported implementation', secure.pillow_version()[1])
+            spec.origin = dist.locate_file.return_value
+            fake_pil = mock.Mock()
+            fake_pil.features.check.side_effect = lambda name: name != 'raqm'
+            with mock.patch.dict(secure.sys.modules, {'PIL': fake_pil}):
+                self.assertIn('raqm', secure.pillow_version()[1])
+                fake_pil.features.check.side_effect = None
+                fake_pil.features.check.return_value = True
+                self.assertEqual(secure.pillow_version(), (secure.PILLOW_VERSION, None))
+
     def test_secure_tier_requires_python311_and_verified_source(self):
         self.assertEqual(secure.secure_image_status(python=(3,11,9),pillow=secure.PILLOW_VERSION,provenance=True)['status'],'AVAILABLE')
         self.assertEqual(secure.secure_image_status(python=(3,14,0),pillow='13.0.0',provenance=True)['status'],'INSECURE')

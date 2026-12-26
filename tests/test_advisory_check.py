@@ -166,7 +166,10 @@ class AdvisoryTests(unittest.TestCase):
         def truncated(request, timeout):
             return 200, json.dumps({'results': []}).encode('utf-8')
 
-        for transport in (malformed, truncated):
+        def malformed_vulns(request, timeout):
+            return 200, json.dumps({'results': [{'vulns': None}] * len(coordinates)}).encode('utf-8')
+
+        for transport in (malformed, truncated, malformed_vulns):
             with self.assertRaises(advisory.AdvisoryFailure) as caught:
                 advisory.query_osv(coordinates, 'https://api.osv.dev/v1/querybatch',
                                    10, transport=transport)

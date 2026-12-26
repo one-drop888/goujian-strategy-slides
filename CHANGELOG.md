@@ -4,6 +4,8 @@
 
 使用 [决策复核](skill/references/narrative-graph.md) 检查首屏诉求、重复论证、同口径样本、数据冲突和局部修改。版本及安装包以 [正式发布页](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) 为准。
 
+- 安全图片/渲染层改为哈希锁定的官方 Pillow 修复源码（13.1.0.dev0），验证安装来源和原生功能；公开安全公告门禁同时检查包版本、源码提交和构建依赖，保留 Python 3.9/3.10 无 Pillow 核心层。
+
 ## [1.3.2] — 2026-10-29
 
 ### 企业运行时优化 / Enterprise runtime optimization

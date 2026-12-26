@@ -27,7 +27,7 @@ The working boundary is deliberate: the agent explains and chooses; code compute
 
 The Community runtime is Apache-2.0 and retains one root `SKILL.md`. Agent adapters reuse the same core; a platform display name does not create a new skill ID or a company-specific branch. Install the complete source/runtime ZIP, not only the `skill/` directory.
 
-Node18+/Python3.9+ remain compatibility floors; use maintained security-patched runtimes. Secure image/full-render functionality needs Python3.11+/Pillow13 plus external render tools/fonts. See [installation](INSTALLATION.md).
+Node18+/Python3.9+ remain compatibility floors; use maintained security-patched runtimes. Secure image/full-render functionality needs Python3.11+ and the exact source-bound Pillow 13.1.0.dev0 plus external render tools/fonts. See [installation](INSTALLATION.md).
 
 ## Output and limitations
 

@@ -11,7 +11,7 @@ cap_spec=importlib.util.spec_from_file_location('capabilities',ROOT/'core/qa/cap
 capabilities=importlib.util.module_from_spec(cap_spec);cap_spec.loader.exec_module(capabilities)
 
 class FakeProbe:
-    def __init__(self,commands=None,pillow=('13.0.0',None),specs=None,venv=False,cjk=True,writable=True,python=(3,14,4)):
+    def __init__(self,commands=None,pillow=('13.1.0.dev0',None),specs=None,venv=False,cjk=True,writable=True,python=(3,14,4)):
         self.commands={'node':'/usr/bin/node','npm':'/usr/bin/npm','libreoffice':'/usr/bin/libreoffice',
                        'pdftoppm':'/usr/bin/pdftoppm','fc-list':'/usr/bin/fc-list','fc-match':'/usr/bin/fc-match'}
         if commands is not None:self.commands=commands
@@ -34,7 +34,7 @@ class FakeProbe:
     def pillow_version(self):return self.pillow
     def exists(self,path):return self.venv
     def venv_python(self,venv):return (Path(venv)/'bin/python') if self.venv else None
-    def venv_pillow_version(self,venv):return '13.0.0' if self.venv else None
+    def venv_pillow_version(self,venv):return '13.1.0.dev0' if self.venv else None
     def venv_python_version(self,venv):return (3,14,4) if self.venv else None
     def can_write(self,path):return (True,None) if self.writable else (False,'denied')
     def platform_info(self):return {'system':'Linux','release':'test','machine':'x86_64','platform':'linux',
@@ -109,7 +109,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result['capabilities']['levels']['3_native_render'],'UNAVAILABLE')
         self.assertNotEqual(result['visual_qa'],'PASS')
     def test_python_39_reports_core_only_tier(self):
-        probe=FakeProbe(python=(3,9,18),pillow=('13.0.0',None))
+        probe=FakeProbe(python=(3,9,18),pillow=('13.1.0.dev0',None))
         result=doctor.inspect(probe)
         python=next(c for c in result['checks'] if c['id']=='python')
         self.assertEqual(python['status'],'PRESENT')
@@ -125,7 +125,7 @@ class DoctorTests(unittest.TestCase):
         secure=next(c for c in result['checks'] if c['id']=='secure-image')
         self.assertEqual(secure['status'],'PRESENT')
         self.assertEqual(secure['detected']['runtime'],'venv')
-        self.assertEqual(secure['detected']['pillow'],'13.0.0')
+        self.assertEqual(secure['detected']['pillow'],'13.1.0.dev0')
         self.assertEqual(result['capabilities']['ladder']['NATIVE_RENDER']['status'],'AVAILABLE')
     def test_platform_and_wsl_reporting(self):
         probe=FakeProbe();probe.platform_info=lambda:{'system':'Linux','release':'test','machine':'x86_64','platform':'linux',
@@ -152,11 +152,11 @@ class DoctorTests(unittest.TestCase):
             calls=[]
             def fake_run(args,text=True,capture_output=True,timeout=None,shell=False):
                 calls.append((args,timeout,shell))
-                output='13.0.0\n' if args[-1]=='pillow-version' else '3.14.4\n'
+                output='13.1.0.dev0\n' if args[-1]=='pillow-version' else '3.14.4\n'
                 return SimpleNamespace(returncode=0,stdout=output,stderr='')
             probe=doctor.SystemProbe()
             with patch.object(doctor.subprocess,'run',side_effect=fake_run):
-                self.assertEqual(probe.venv_pillow_version(venv),'13.0.0')
+                self.assertEqual(probe.venv_pillow_version(venv),'13.1.0.dev0')
                 self.assertEqual(probe.venv_python_version(venv),(3,14,4))
             self.assertEqual([args[-1] for args,_,_ in calls],['pillow-version','python-version'])
             for args,timeout,shell in calls:

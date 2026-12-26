@@ -220,7 +220,7 @@ def bootstrap(root=ROOT,python=None,dry_run=False,force=False,runner=None,emit=p
     else:
         state_matches=(state.get('requirements_sha256')==requirement_hash and state.get('lock_sha256')==lock_hash
                        and state.get('python_version')==python_version and state.get('npm_ready') is True and js_ready
-                       and state.get('tier')=='secure' and secure_deps.pillow_is_secure(pillow))
+                       and state.get('tier')=='secure' and secure_deps.pillow_is_secure(pillow, True))
         # 3. Isolated Python dependencies, never global pip.
         if state_matches and not force:
             actions.append({'step':'pip-install','status':'SKIPPED','reason':'bootstrap state is complete and requirements are unchanged','pillow':pillow})
@@ -233,18 +233,18 @@ def bootstrap(root=ROOT,python=None,dry_run=False,force=False,runner=None,emit=p
             if not python_inside_venv(venv,planned_python):
                 raise BootstrapError('Refusing pip outside the isolated .venv')
             if not dry_run:verify_venv_python(planned_python,venv,runner)
-            command=[str(planned_python),'-m','pip','install','--disable-pip-version-check','--no-input','-r',str(requirements)]
+            command=[str(planned_python),str(ROOT/'core/qa/secure_deps.py'),'install',str(requirements)]
             env={**os.environ,'PYTHONNOUSERSITE':'1','PIP_NO_INPUT':'1','PIP_DISABLE_PIP_VERSION_CHECK':'1','PIP_USER':'0'}
             if dry_run:actions.append({'step':'pip-install','status':'PLANNED','command':command,'env':{'PYTHONNOUSERSITE':'1'}})
             else:
                 result=run_command(command,root,env=env,runner=runner,timeout=lifecycle)
                 if result.returncode!=0:raise BootstrapError(f'pip install failed: {(result.stderr or result.stdout).strip()}')
                 pillow=venv_pillow(planned_python,runner)
-                if not secure_deps.pillow_is_secure(pillow):
+                if not secure_deps.pillow_is_secure(pillow, True):
                     raise BootstrapError(
                         f'pip install completed but the isolated .venv has Pillow {pillow or "missing"}; '
-                        f'secure Pillow {secure_deps.version_text(secure_deps.MIN_PILLOW)} is required for Python {python_version}. '
-                        f'Check that pip resolves the python_version marker in requirements-render.txt.')
+                        f'secure Pillow {secure_deps.PILLOW_VERSION} is required for Python {python_version}. '
+                        f'Check source provenance and required native build prerequisites.')
                 actions.append({'step':'pip-install','status':'OK','command':command,'pillow':pillow})
     if not dry_run:
         state={'schema_version':2,'tier':tier,'secure_image':'AVAILABLE' if tier=='secure' else 'UNAVAILABLE',

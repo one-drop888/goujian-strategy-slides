@@ -1,6 +1,6 @@
 # V2 Pillow remediation experiment
 
-**Status: fixed-upstream behavior proven on one isolated nightly wheel; fixed source build and product regression pending. This is not release approval.** The existing production dependency, live advisory gate, independent approvals, and publisher remain unchanged.
+**Status: fixed-upstream source experiment PASS on Linux Python 3.11 and 3.14 (run 51791271988). Production integration is a new candidate subject to all existing gates and independent review. This is not release approval.**
 
 ## Verified upstream facts, 2026-12-25
 
@@ -20,3 +20,7 @@ Replacing Pillow with a different raster and font stack would modify image seman
 The read-only workflow `.github/workflows/pillow-source-experiment.yml` fetches the exact public upstream archive by commit and verifies its SHA256 before a build. It checks public version and commit coordinates as well as the two hash-locked build dependencies, disables implicit build-dependency resolution, validates actual native image/font features, checks installed implementation bytes against the built wheel, exercises full product tests and benchmarks on both declared secure Linux tiers. It does not publish a dependency or change the production requirements. Its results are evidence only, not a substitute for the permanent release gate.
 
 Before promoting the source route: require durable source identity, reproducible installation, strict installed-provenance validation, established platform compatibility, native library risk assessment, new independent reviews, the complete existing live advisory and package security gates, freshly generated previews, all historical/installed parity contracts, and a non-publishing release rehearsal. Never permit mutable nightly bytes, change a dependency name/version to evade detection, or suppress the original advisory.
+
+## Production candidate
+
+The user authorized fixed official source installation. The production manifest now binds the exact upstream archive, and both Bootstrap and CI use the same source installer. PEP610 provenance, native features and actual fixed integer regressions are checked; the live advisory graph queries the public package version, Git commit and build tool versions. Re-run previews, complete independent package review, all three CI tiers, live advisory and release rehearsal before publishing.

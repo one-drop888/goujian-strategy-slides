@@ -137,13 +137,13 @@ jobs:
       - name: Install declared Linux render prerequisites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick
+          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
       - name: Clean install, test, build, benchmark, doctor and QA
         run: |
           set -euo pipefail
           mkdir -p out dist
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           npm test
           npm run validate:example
           npm run build:example
@@ -357,7 +357,7 @@ jobs:
           test -f "$source_root/.github/workflows/release.yml"
           cd "$source_root"
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           set +e
           npm test 2>&1 | tee "$RUNNER_TEMP/source-archive-test.log"
           npm_test_status=("${PIPESTATUS[@]}")
@@ -1486,7 +1486,7 @@ jobs:
       - name: Install declared Linux render prerequisites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick
+          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
       - name: Verify render executables are available before publishing
         run: |
           set -euo pipefail
@@ -1710,7 +1710,7 @@ jobs:
             }
           done
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           npm test
           npm run validate:example
           npm run build:example
@@ -1731,7 +1731,7 @@ jobs:
           PY
           cd "$RUNNER_TEMP/runtime-install/goujian-strategy-slides"
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           npm test
           npm run validate:all
           released_zip="$RUNNER_TEMP/goujian-remote-verify/dist/goujian-strategy-slides-v$VERSION.zip"

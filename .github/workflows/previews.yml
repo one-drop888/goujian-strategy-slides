@@ -41,9 +41,9 @@ jobs:
           }))
           PY
           sudo apt-get update -qq
-          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick
+          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
       - name: Run reviewed build tests and regenerate previews from synthetic inputs
         run: |
           set -euo pipefail

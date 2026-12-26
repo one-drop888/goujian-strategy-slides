@@ -206,12 +206,12 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install declared Linux font prerequisites
-        run: sudo apt-get update -qq && sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk
+        run: sudo apt-get update -qq && sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
       - name: Install V1.3 render prerequisites on the full-runtime leg
         if: matrix.node == 24
         run: sudo apt-get install -y libreoffice-impress poppler-utils imagemagick
       - run: npm ci
-      - run: python3 -m pip install -r requirements-render.txt
+      - run: python3 core/qa/secure_deps.py install requirements-render.txt
       - run: npm test
       - run: npm run benchmark
       - name: V1.3 matrix, dogfood and public showcase without a baseline

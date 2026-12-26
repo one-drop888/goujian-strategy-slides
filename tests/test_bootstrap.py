@@ -18,13 +18,13 @@ class Runner:
         if len(args)>2 and str(args[1]).endswith('probe_env.py'):
             mode=args[2]
             if mode=='python-version':output='3.14.4\n'
-            elif mode=='pillow-version':output='13.0.0\n'
+            elif mode=='pillow-version':output='13.1.0.dev0\n'
             elif mode=='venv-prefix':
                 prefix=str(Path(args[0]).resolve().parent.parent)
                 output=json.dumps({'prefix':prefix,'base':'/usr'})+'\n'
         return SimpleNamespace(returncode=0,stdout=output,stderr='')
     def pip_calls(self):
-        return [call for call in self.calls if len(call['args'])>2 and call['args'][1:3]==['-m','pip']]
+        return [call for call in self.calls if len(call['args'])>2 and str(call['args'][1]).endswith('secure_deps.py') and call['args'][2]=='install']
     def probe_modes(self):
         return [call['args'][2] for call in self.calls if len(call['args'])>2 and str(call['args'][1]).endswith('probe_env.py')]
 
@@ -32,7 +32,7 @@ def make_root(directory,with_node_modules=True):
     root=Path(directory)
     (root/'package.json').write_text(json.dumps({'name':'fixture','version':'0.0.0','dependencies':{'ajv':'8.20.0','jszip':'3.10.2','pptxgenjs':'4.0.0'},'overrides':{'image-size':'2.0.4'}}),encoding='utf-8')
     (root/'package-lock.json').write_text('{"lockfileVersion":3}\n',encoding='utf-8')
-    (root/'requirements-render.txt').write_text('Pillow==13.0.0; python_version >= "3.11"\n',encoding='utf-8')
+    (root/'requirements-render.txt').write_text((ROOT/'requirements-render.txt').read_text(encoding='utf-8'),encoding='utf-8')
     if with_node_modules:
         for name,version in {'ajv':'8.20.0','jszip':'3.10.2','pptxgenjs':'4.0.0','image-size':'2.0.4'}.items():
             package=root/'node_modules'/name/'package.json';package.parent.mkdir(parents=True,exist_ok=True)
@@ -54,7 +54,7 @@ class BootstrapTests(unittest.TestCase):
             commands=' '.join(' '.join(action.get('command',[])) for action in result['actions'])
             self.assertIn(str(root),commands)
             self.assertIn('current interpreter',result['python_choice'])
-            self.assertFalse(any(call['args'][1:3]==['-m','pip'] for call in runner.calls))
+            self.assertFalse(any(str(call['args'][1]).endswith('secure_deps.py') and call['args'][2]=='install' for call in runner.calls))
             self.assertTrue(any(str(root) in line for line in lines))
     def test_pip_is_venv_only_and_rerun_skips_completed_steps(self):
         with tempfile.TemporaryDirectory(prefix='构见 Q4 bootstrap ') as directory:
@@ -64,13 +64,13 @@ class BootstrapTests(unittest.TestCase):
             pip_calls=runner.pip_calls();self.assertEqual(len(pip_calls),1)
             args=pip_calls[0]['args']
             self.assertEqual(args[0],str(venv_python))
-            self.assertIn('install',args);self.assertIn('-r',args)
+            self.assertIn('install',args);self.assertEqual(args[-1],str(root/'requirements-render.txt'))
             self.assertEqual(Path(args[0]).resolve().parents[1],(root/'.venv').resolve())
             self.assertNotIn('--user',args);self.assertFalse(any('sudo' in part for part in args))
             self.assertEqual(pip_calls[0]['env']['PYTHONNOUSERSITE'],'1')
             state=json.loads((root/'.venv/.goujian-bootstrap.json').read_text())
             self.assertEqual(state['requirements_sha256'],bootstrap.file_hash(root/'requirements-render.txt'))
-            self.assertTrue(state['npm_ready']);self.assertEqual(state['pillow'],'13.0.0')
+            self.assertTrue(state['npm_ready']);self.assertEqual(state['pillow'],'13.1.0.dev0')
             self.assertEqual((state['tier'],state['secure_image']),('secure','AVAILABLE'))
             second=bootstrap.bootstrap(root,python=sys.executable,runner=runner,emit=lambda line:None)
             self.assertEqual(second['status'],'READY')
@@ -132,7 +132,7 @@ class BootstrapTests(unittest.TestCase):
             class Failing(Runner):
                 def __call__(self,args,cwd=None,env=None,capture_output=False,text=False,**kwargs):
                     call=super().__call__(args,cwd,env,capture_output,text,**kwargs)
-                    if len(args)>2 and args[1:3]==['-m','pip']:call.returncode=1;call.stderr='network down'
+                    if len(args)>2 and str(args[1]).endswith('secure_deps.py') and args[2]=='install':call.returncode=1;call.stderr='network down'
                     return call
             with self.assertRaises(bootstrap.BootstrapError):bootstrap.bootstrap(root,python=sys.executable,runner=Failing(),emit=lambda line:None)
             self.assertFalse((root/'.venv/.goujian-bootstrap.json').exists())
@@ -157,10 +157,10 @@ class BootstrapTests(unittest.TestCase):
                 def __call__(self,args,cwd=None,env=None,capture_output=False,text=False,**kwargs):
                     if str(args[0]).endswith('npm') or str(args[0]).endswith('npm.cmd'):
                         return SimpleNamespace(returncode=0,stdout='',stderr='')
-                    if len(args)>2 and args[1:3]==['-m','pip']:
+                    if len(args)>2 and str(args[1]).endswith('secure_deps.py') and args[2]=='install':
                         return SimpleNamespace(returncode=0,stdout='',stderr='')
                     if len(args)>2 and str(args[1]).endswith('probe_env.py') and args[2]=='pillow-version':
-                        return SimpleNamespace(returncode=0,stdout='13.0.0\n',stderr='')
+                        return SimpleNamespace(returncode=0,stdout='13.1.0.dev0\n',stderr='')
                     return subprocess.run(args,cwd=cwd,env=env,capture_output=True,text=True,**kwargs)
             runner=OfflineRunner()
             first=bootstrap.bootstrap(root,python=sys.executable,runner=runner,emit=lambda line:None)
@@ -223,7 +223,7 @@ class BootstrapTests(unittest.TestCase):
                     call=super().__call__(args,cwd,env,capture_output,text,**kwargs)
                     if len(args)>2 and str(args[1]).endswith('probe_env.py') and args[2]=='pillow-version':call.stdout='11.3.0\n'
                     return call
-            with self.assertRaisesRegex(bootstrap.BootstrapError,'secure Pillow 13.0.0 is required'):
+            with self.assertRaisesRegex(bootstrap.BootstrapError,'secure Pillow 13.1.0.dev0 is required'):
                 bootstrap.bootstrap(root,python=sys.executable,runner=InsecureRunner(),emit=lambda line:None)
             self.assertFalse((root/'.venv/.goujian-bootstrap.json').exists())
     def test_vulnerable_pillow_fallback_in_requirements_is_rejected(self):

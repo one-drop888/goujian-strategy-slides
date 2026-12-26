@@ -69,7 +69,7 @@ def pptx_parts(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tier', choices=('auto', 'core', 'secure'), default='auto',
-                        help='auto selects secure when Python>=3.11 and Pillow>=13 are available')
+                        help='auto selects secure when Python>=3.11 and the exact fixed Pillow source are available')
     parser.add_argument('--json', action='store_true', help='print machine-readable JSON only')
     args = parser.parse_args(argv)
 

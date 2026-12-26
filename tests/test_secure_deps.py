@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Contract tests for the shared secure image-tier helper."""
+"""Source-bound secure image tier and negative provenance controls."""
+import copy
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -15,51 +17,55 @@ class SecureDepsTests(unittest.TestCase):
     def test_repository_requirement_is_secure_and_python311_gated(self):
         text = (ROOT / 'requirements-render.txt').read_text(encoding='utf-8')
         self.assertEqual(secure.validate_requirements_text(text), [])
-        self.assertIn('Pillow==13.0.0', text)
+        self.assertIn(secure.PILLOW_COMMIT, text)
+        self.assertIn(secure.PILLOW_SHA256, text)
         self.assertIn('python_version >= "3.11"', text)
 
     def test_vulnerable_pillow_fallbacks_are_rejected(self):
-        for version in ('11.3.0', '12.1.1'):
-            errors = secure.validate_requirements_text(f'Pillow=={version}\n')
-            self.assertTrue(errors, version)
-            self.assertIn('unsupported Pillow declaration', ' '.join(errors))
-
-    def test_requirement_marker_must_keep_python_311(self):
-        self.assertTrue(secure.validate_requirements_text('Pillow==13.0.0\n'))
-        self.assertTrue(secure.validate_requirements_text('Pillow==13.0.0; python_version >= "3.10"\n'))
+        text = (ROOT / 'requirements-render.txt').read_text(encoding='utf-8')
+        for version in ('11.3.0', '12.1.1', '13.0.0', '13.1.0.dev0'):
+            self.assertTrue(secure.validate_requirements_text(f'Pillow=={version}\n'))
+            self.assertTrue(secure.validate_requirements_text(text + f'\nPillow=={version}\n'))
+        for modified in (text.replace(secure.PILLOW_SHA256,'0'*64),
+                         text.replace(secure.PILLOW_COMMIT,'0'*40),
+                         text.replace('3.11','3.10'),
+                         text.replace(secure.BUILD_TOOLS[0][2],'0'*64),
+                         text + '\nextra==1.0\n'):
+            self.assertTrue(secure.validate_requirements_text(modified))
 
     def test_missing_secure_declaration_is_rejected(self):
-        errors = secure.validate_requirements_text('# nothing declared\n')
-        self.assertIn('must declare the secure Pillow version', errors[0])
+        self.assertTrue(secure.validate_requirements_text('# nothing declared\n'))
 
-    def test_pillow_version_boundary(self):
-        self.assertFalse(secure.pillow_is_secure('12.9.9'))
-        self.assertTrue(secure.pillow_is_secure('13.0.0'))
-        self.assertTrue(secure.pillow_is_secure('13.0.0.post1'))
+    def test_exact_version_and_provenance_required(self):
+        for version in ('12.9.9', '13.0.0', '13.0.0.post1', '13.1.0', '13.2.0'):
+            self.assertFalse(secure.pillow_is_secure(version, True))
+        self.assertFalse(secure.pillow_is_secure(secure.PILLOW_VERSION))
+        self.assertTrue(secure.pillow_is_secure(secure.PILLOW_VERSION, True))
 
-    def test_secure_tier_requires_python311_and_pillow13(self):
-        available = secure.secure_image_status(python=(3, 11, 9), pillow='13.0.0')
-        self.assertEqual(available['status'], 'AVAILABLE')
-        insecure = secure.secure_image_status(python=(3, 14, 0), pillow='12.1.1')
-        self.assertEqual(insecure['status'], 'INSECURE')
-        old_python = secure.secure_image_status(python=(3, 10, 14), pillow='13.0.0')
-        self.assertEqual(old_python['status'], 'UNAVAILABLE')
-        missing = secure.secure_image_status(python=(3, 11, 9), pillow=None)
-        self.assertEqual(missing['status'], 'UNAVAILABLE')
-        self.assertIn('Pillow', missing['reason'])
+    def test_provenance_rejects_wrong_url_hash_and_nonarchive_installs(self):
+        good = {'url':secure.PILLOW_URL,'archive_info':{'hashes':{'sha256':secure.PILLOW_SHA256}}}
+        self.assertTrue(secure.source_provenance_matches(good))
+        for changed in ({}, {'url':secure.PILLOW_URL},
+                        {**good,'url':secure.PILLOW_URL+'0'}, {**good,'vcs_info':{}},
+                        {**good,'dir_info':{}}, {**good,'subdirectory':'fake'},
+                        {**good,'archive_info':{'hashes':{'sha256':'0'*64}}},
+                        {**good,'archive_info':{'hashes':{'sha256':secure.PILLOW_SHA256},'hash':'sha256='+'0'*64}}):
+            self.assertFalse(secure.source_provenance_matches(changed))
+
+    def test_secure_tier_requires_python311_and_verified_source(self):
+        self.assertEqual(secure.secure_image_status(python=(3,11,9),pillow=secure.PILLOW_VERSION,provenance=True)['status'],'AVAILABLE')
+        self.assertEqual(secure.secure_image_status(python=(3,14,0),pillow='13.0.0',provenance=True)['status'],'INSECURE')
+        self.assertEqual(secure.secure_image_status(python=(3,14,0),pillow=secure.PILLOW_VERSION)['status'],'INSECURE')
+        self.assertEqual(secure.secure_image_status(python=(3,10,14),pillow=secure.PILLOW_VERSION,provenance=True)['status'],'UNAVAILABLE')
+        self.assertEqual(secure.secure_image_status(python=(3,11,9),pillow=None)['status'],'UNAVAILABLE')
 
     def test_require_secure_image_stack_raises_without_silent_fallback(self):
-        with mock.patch.object(secure, 'python_version', return_value=(3, 10, 14)), \
-             mock.patch.object(secure, 'pillow_version', return_value=('13.0.0', None)):
-            with self.assertRaisesRegex(secure.SecureDependencyError, r'requires the secure image tier'):
-                secure.require_secure_image_stack('native render')
-        with mock.patch.object(secure, 'python_version', return_value=(3, 14, 0)), \
-             mock.patch.object(secure, 'pillow_version', return_value=('12.1.1', None)):
-            with self.assertRaisesRegex(secure.SecureDependencyError, r'published advisories'):
-                secure.require_secure_image_stack('native render')
-        with mock.patch.object(secure, 'python_version', return_value=(3, 11, 9)), \
-             mock.patch.object(secure, 'pillow_version', return_value=('13.0.0', None)):
-            self.assertEqual(secure.require_secure_image_stack('native render')['status'], 'AVAILABLE')
+        for version,error in (('13.0.0',None),(secure.PILLOW_VERSION,'unproven')):
+            with mock.patch.object(secure,'python_version',return_value=(3,14,0)), mock.patch.object(secure,'pillow_version',return_value=(version,error)):
+                with self.assertRaises(secure.SecureDependencyError):
+                    secure.require_secure_image_stack()
+        with mock.patch.object(secure,'python_version',return_value=(3,11,9)), mock.patch.object(secure,'pillow_version',return_value=(secure.PILLOW_VERSION,None)):
+            self.assertEqual(secure.require_secure_image_stack()['status'],'AVAILABLE')
 
 
 if __name__ == '__main__':

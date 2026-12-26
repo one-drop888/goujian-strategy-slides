@@ -1,5 +1,9 @@
 # Goujian Strategy Slides｜构见·战略演示
 
+## 2.0.0 · 决策汇报
+
+使用 [决策复核](skill/references/narrative-graph.md) 检查首屏诉求、重复论证、同口径样本、数据冲突和局部修改。版本及安装包以 [正式发布页](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) 为准。
+
 [简体中文（本页）](README.zh-CN.md) · [中文默认页](README.md) · [English](README.en.md) · [安装](#安装) · [案例与验证](docs/BENCHMARKS_V1_3.md)
 
 **面向 AI Agent 的 Presentation Intelligence**
@@ -34,7 +38,7 @@ Think clearly. Structure strategically. Present decisively.
 
 ## 安装
 
-核心兼容 Node.js18+、Python3.9+；建议使用仍在维护的 Node LTS（24）与受支持的 Python 安全补丁版本。**图片处理、像素文字测量和完整渲染需 Python3.11+ / Pillow13**；旧 Python 可运行无 Pillow 的核心层。完整安装整个仓库，不要只复制 `skill/`。
+核心兼容 Node.js18+、Python3.9+；建议使用仍在维护的 Node LTS（24）与受支持的 Python 安全补丁版本。**图片处理、像素文字测量和完整渲染需 Python3.11+ / 固定官方修复源码的 Pillow 13.1.0.dev0**；旧 Python 可运行无 Pillow 的核心层。完整安装整个仓库，不要只复制 `skill/`。
 
 ```bash
 git clone https://github.com/one-drop888/goujian-strategy-slides.git

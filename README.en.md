@@ -1,5 +1,9 @@
 # Goujian Strategy Slides｜构见·战略演示
 
+## 2.0.0 · Decision reporting
+
+Use the [decision review](skill/references/narrative-graph.md) to check the opening request, repeated evidence, matched samples, conflicting sources and scoped revisions. See [published releases](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) for available installers.
+
 [简体中文](README.md) · [English (this page)](README.en.md) · [Installation](#installation) · [Cases and validation](docs/BENCHMARKS_V1_3.md)
 
 **Presentation Intelligence for AI Agents**
@@ -34,7 +38,7 @@ High information density ≠ high text density.
 
 ## Installation
 
-Core compatibility: Node.js18+ and Python3.9+. Use a maintained Node LTS release (24 recommended); the minimum is not a security-support promise. **Secure image processing, pixel text measurement and full rendering require Python3.11+ / Pillow13.** Older Python supports the Pillow-free core tier. Install the complete repository, not only `skill/`.
+Core compatibility: Node.js18+ and Python3.9+. Use a maintained Node LTS release (24 recommended); the minimum is not a security-support promise. **Secure image processing, pixel text measurement and full rendering require Python3.11+ / source-bound Pillow 13.1.0.dev0.** Older Python supports the Pillow-free core tier. Install the complete repository, not only `skill/`.
 
 ```bash
 git clone https://github.com/one-drop888/goujian-strategy-slides.git

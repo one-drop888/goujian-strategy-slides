@@ -87,14 +87,14 @@ class AdvisoryTests(unittest.TestCase):
         names = {(item['name'], item['version']) for item in npm}
         self.assertIn(('ajv', '8.20.0'), names)
         render = advisory.parse_pinned_requirements(REQUIREMENTS)
-        self.assertIn(('Pillow', '13.0.0'),
+        self.assertIn(('Pillow', '13.1.0.dev0'),
                       {(item['name'], item['version']) for item in render})
 
     def test_pdf_parser_lock_is_one_pinned_coordinate(self):
         config = json.loads(CONFIG.read_text(encoding='utf-8'))
         coordinates = advisory.parse_pdf_parser_lock(PDF_LOCK, config)
         self.assertEqual(coordinates, [{
-            'ecosystem': 'PyPI', 'name': 'pypdf', 'version': '6.21.3',
+            'ecosystem': 'PyPI', 'name': 'pypdf', 'version': '7.4.2',
             'source': 'pdf-parser-lock',
         }])
 
@@ -130,6 +130,24 @@ class AdvisoryTests(unittest.TestCase):
         self.assertEqual(result['findings'][0]['advisory_id'], 'OSV-TEST-1')
         self.assertEqual(result['findings'][0]['name'], 'Pillow')
 
+    def test_fixed_source_requires_both_public_coordinates_and_locked_build_tools(self):
+        coordinates = advisory.parse_pinned_requirements(REQUIREMENTS)
+        def transport(request, timeout):
+            queries = json.loads(request.data)['queries']
+            self.assertIn({'commit': advisory.secure_deps.PILLOW_COMMIT}, queries)
+            for name, version in [('Pillow','13.1.0.dev0'),('setuptools','84.2.1'),('pybind11','3.1.0')]:
+                self.assertIn({'package':{'ecosystem':'PyPI','name':name},'version':version}, queries)
+            results = [{} for _ in queries]
+            results[queries.index({'commit':advisory.secure_deps.PILLOW_COMMIT})] = {'vulns':[{'id':'OSV-GIT-TEST'}]}
+            return 200, json.dumps({'results':results}).encode()
+        result = advisory.query_osv(coordinates, 'https://api.osv.dev/v1/querybatch', 10, transport=transport)
+        self.assertEqual(result['findings'][0]['advisory_id'],'OSV-GIT-TEST')
+        self.assertEqual(result['findings'][0]['ecosystem'],'Git')
+        wrong = self.base/'wrong-source.txt'
+        wrong.write_text(REQUIREMENTS.read_text().replace(advisory.secure_deps.PILLOW_COMMIT,'0'*40))
+        with self.assertRaises(advisory.AdvisoryFailure):
+            advisory.parse_pinned_requirements(wrong)
+
     def test_service_error_fails_closed(self):
         coordinates = advisory.deduplicate(
             advisory.parse_pinned_requirements(REQUIREMENTS))
@@ -148,7 +166,10 @@ class AdvisoryTests(unittest.TestCase):
         def truncated(request, timeout):
             return 200, json.dumps({'results': []}).encode('utf-8')
 
-        for transport in (malformed, truncated):
+        def malformed_vulns(request, timeout):
+            return 200, json.dumps({'results': [{'vulns': None}] * len(coordinates)}).encode('utf-8')
+
+        for transport in (malformed, truncated, malformed_vulns):
             with self.assertRaises(advisory.AdvisoryFailure) as caught:
                 advisory.query_osv(coordinates, 'https://api.osv.dev/v1/querybatch',
                                    10, transport=transport)
@@ -198,7 +219,7 @@ class AdvisoryTests(unittest.TestCase):
         report = advisory.run(self.args(), transport=empty_transport)
         self.assertEqual(report['status'], 'PASS')
         self.assertGreater(report['coordinates']['total'], 100)
-        self.assertIn(('pypdf', '6.21.3'),
+        self.assertIn(('pypdf', '7.4.2'),
                       {(item['name'], item['version'])
                        for item in report['coordinates']['items']})
         self.assertIn('pdf_parser_lock', report['sources'])

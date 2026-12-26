@@ -1,0 +1,91 @@
+name: Pillow fixed source experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/v2.0.0-candidate']
+    paths: ['.github/workflows/pillow-source-experiment.yml', 'tests/probe_pillow_candidate.py']
+permissions:
+  contents: read
+jobs:
+  source-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {node: '18', python: '3.11'}
+          - {node: '24', python: '3.14'}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Prepare render and native build prerequisites
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick
+          npm ci
+      - name: Check public source and build dependency advisory coordinates
+        run: |
+          set -euo pipefail
+          mkdir -p out/pillow-source-experiment
+          python3 - <<'PY'
+          import json, urllib.request
+          from pathlib import Path
+          queries = [
+              {"package":{"ecosystem":"PyPI","name":n},"version":v}
+              for n,v in [("Pillow","13.1.0.dev0"),("setuptools","84.2.1"),("pybind11","3.1.0")]
+          ] + [{"commit":"f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"}]
+          req = urllib.request.Request("https://api.osv.dev/v1/querybatch",
+              data=json.dumps({"queries":queries}).encode(),headers={"Content-Type":"application/json"})
+          with urllib.request.urlopen(req,timeout=30) as response:
+              if response.status != 200: raise SystemExit("OSV request failed")
+              data = json.load(response)
+          Path("out/pillow-source-experiment/osv.json").write_text(json.dumps({"queries":queries,"response":data},indent=2))
+          results = data.get("results")
+          if not isinstance(results,list) or len(results) != len(queries) or any(not isinstance(r,dict) or r.get("vulns") for r in results):
+              raise SystemExit("Candidate advisory experiment blocked")
+          PY
+      - name: Build the unmodified fixed upstream source from exact bytes
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pillow-source-experiment"
+          mkdir -p "$work/wheels"
+          curl --fail --location --silent --show-error --retry 2 -o "$work/source.tar.gz" 'https://codeload.github.com/python-pillow/Pillow/tar.gz/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08'
+          echo "df52016021bf423b62e56a09d5feb303d3ff429c320df4b2dbe7dff6bff25e05  $work/source.tar.gz" | sha256sum -c -
+          cat > "$work/build-requirements.txt" <<'EOF'
+          setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+          pybind11==3.1.0 --hash=sha256:b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0
+          EOF
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps --index-url https://pypi.org/simple -r "$work/build-requirements.txt"
+          python3 -m pip wheel --no-index --no-deps --no-build-isolation --wheel-dir "$work/wheels" "$work/source.tar.gz"
+          wheel="$(find "$work/wheels" -maxdepth 1 -type f -name 'pillow-13.1.0.dev0-*.whl')"
+          test -f "$wheel"
+          digest="$(sha256sum "$wheel" | cut -d' ' -f1)"
+          python3 -m pip install --no-index --no-deps "$wheel"
+          python3 tests/probe_pillow_candidate.py --wheel "$wheel" --source-archive "$work/source.tar.gz" --source-build-wheel-sha256 "$digest" | tee out/pillow-source-experiment/probe.json
+          python3 - <<'PY'
+          from PIL import features
+          for name in ("jpg","zlib","freetype2","webp","libtiff","littlecms2","raqm"):
+              if not features.check(name): raise SystemExit("Native feature missing: " + name)
+          PY
+      - name: Exercise candidate with complete product regression and benchmark
+        run: |
+          set -euo pipefail
+          npm test
+          npm run benchmark
+          node scripts/build_showcase.js --no-previews
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pillow-source-experiment-py${{ matrix.python }}
+          path: out/pillow-source-experiment
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare locked and candidate capability outcomes.
 
-Two fixed contracts are supported. The default preserves V1.3.0 -> V1.3.1;
+V2 compares source with v1.3.1 and installed output with v1.3.2. Historical contracts remain available. The default preserves V1.3.0 -> V1.3.1;
 `--contract CAPABILITY_PARITY_V1_3_1_TO_V1_3_2` selects the frozen V1.3.1
 baseline for the V1.3.2 candidate. Versions and locked installer hashes come
 only from these fixed entries, never from caller-supplied values.
@@ -33,7 +33,22 @@ import zipfile
 
 CAPABILITY_PARITY_V1_3_0_TO_V1_3_1 = 'CAPABILITY_PARITY_V1_3_0_TO_V1_3_1'
 CAPABILITY_PARITY_V1_3_1_TO_V1_3_2 = 'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2'
+CAPABILITY_PARITY_V1_3_1_TO_V2_0_0 = 'CAPABILITY_PARITY_V1_3_1_TO_V2_0_0'
+CAPABILITY_PARITY_V1_3_2_TO_V2_0_0 = 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
 CONTRACTS = {
+    CAPABILITY_PARITY_V1_3_1_TO_V2_0_0: {
+        'baseline_version': '1.3.1',
+        'candidate_version': '2.0.0',
+        'baseline_release': 'v1.3.1',
+        'locked_baseline_zip_sha256': '7ee0d15488368a876ac2624546f72a13de8bdf01f322ed1055bb8c099d67b3dd',
+    },
+    CAPABILITY_PARITY_V1_3_2_TO_V2_0_0: {
+        'baseline_version': '1.3.2',
+        'candidate_version': '2.0.0',
+        'baseline_release': 'v1.3.2',
+        'locked_baseline_zip_sha256': '3199c61ad77290062ebc5ae65ae1cc008352ce8d7650bed0b2dbe86638de4216',
+    },
+
     CAPABILITY_PARITY_V1_3_0_TO_V1_3_1: {
         'baseline_version': '1.3.0',
         'candidate_version': '1.3.1',
@@ -186,13 +201,37 @@ def prepare_scene_report_hash(data, pptx_path):
     return prepared, binding, True
 
 
-def compare_json_files(expected_path, actual_path, roots, limit=12, scene=False, paired_pptx=None):
+def compare_json_files(expected_path, actual_path, roots, limit=12, scene=False, paired_pptx=None, v2_qa=False):
     if not Path(expected_path).is_file() or not Path(actual_path).is_file():
         return {'status': 'FAIL', 'reason': 'missing JSON artifact',
                 'baseline': str(expected_path), 'candidate': str(actual_path)}
     expected_raw = read_json(expected_path)
     actual_raw = read_json(actual_path)
     normalized = []
+    if v2_qa:
+        # Derive the four required V2 values from a verified legacy QA report.
+        # Never rewrite candidate data or ignore a comparison path.
+        try:
+            caps = expected_raw['capabilities']
+            image = caps['secure_image']
+            tier = caps['ladder']['SECURE_IMAGE_RENDER']
+            version = '13.1.0.dev0'
+            commit = 'f1d7ae17507a9131ee5f7599dd045a6ef4d40e08'
+            prefix = f"Python {image['python']} with "
+            suffix = '; untrusted image processing and full render require this tier.'
+            old = prefix + 'Pillow ' + version
+            if (image['status'] != 'AVAILABLE' or tier['status'] != 'AVAILABLE'
+                    or image['pillow'] != version or image['pillow_ok'] is not True
+                    or image['min_pillow'] != '13.0.0' or 'source_commit' in image
+                    or image['reason'] != old or tier['note'] != old + suffix):
+                return {'status': 'FAIL', 'reason': 'Unexpected legacy image QA metadata'}
+            new = prefix + 'source-bound Pillow ' + version
+            image.update(min_pillow=version, source_commit=commit, reason=new)
+            tier['note'] = new + suffix
+            normalized.append({'scope': 'V2 secure image QA', 'applied': True,
+                               'required_source_commit': commit, 'required_version': version})
+        except (KeyError, TypeError):
+            return {'status': 'FAIL', 'reason': 'Missing legacy image QA metadata'}
     if scene:
         left_scoped = scoped_scene_root_hash(expected_raw)
         right_scoped = scoped_scene_root_hash(actual_raw)
@@ -507,11 +546,11 @@ def compare_artifact_pair(baseline_root, candidate_root, expected, actual, kind,
         return compare_pptx_files(baseline_path, candidate_path)
     if kind == 'png':
         return compare_png_files(baseline_path, candidate_path)
-    if kind in ('json', 'scene'):
+    if kind in ('json', 'scene', 'v2_qa'):
         scene = kind == 'scene' or actual.endswith('.scene.json')
         return compare_json_files(baseline_path, candidate_path,
                                   [baseline_root, candidate_root], scene=scene,
-                                  paired_pptx=paired_pptx)
+                                  paired_pptx=paired_pptx, v2_qa=kind == 'v2_qa')
     baseline_bytes = baseline_path.read_bytes()
     candidate_bytes = candidate_path.read_bytes()
     return {'status': 'PASS' if baseline_bytes == candidate_bytes else 'FAIL',
@@ -789,7 +828,8 @@ def compare_gallery(baseline, candidate, baseline_root, candidate_root, checks):
         if qa_path is not None:
             relative = rel(qa_path, Path(baseline_root))
             ok &= check_required(checks, f'gallery.{profile}.qa_json',
-                                 compare_artifact_pair(baseline_root, candidate_root, relative, relative, 'json'))
+                                 compare_artifact_pair(baseline_root, candidate_root, relative, relative,
+                                                       'v2_qa' if candidate.get('version') == '2.0.0' else 'json'))
             qa_report = read_json(resolve_artifact(candidate_root, relative))
             pillow = ((qa_report.get('capabilities') or {}).get('tools') or {}).get('pillow')
             scene_descriptor = right.get('scene') or {}

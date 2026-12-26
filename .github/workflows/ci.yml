@@ -206,12 +206,12 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install declared Linux font prerequisites
-        run: sudo apt-get update -qq && sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk
+        run: sudo apt-get update -qq && sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
       - name: Install V1.3 render prerequisites on the full-runtime leg
         if: matrix.node == 24
         run: sudo apt-get install -y libreoffice-impress poppler-utils imagemagick
       - run: npm ci
-      - run: python3 -m pip install -r requirements-render.txt
+      - run: python3 core/qa/secure_deps.py install requirements-render.txt
       - run: npm test
       - run: npm run benchmark
       - name: V1.3 matrix, dogfood and public showcase without a baseline
@@ -223,7 +223,7 @@ jobs:
           node - <<'JS'
           const fs = require('fs');
           const manifest = JSON.parse(fs.readFileSync('out/v1.3-showcase/showcase.manifest.json', 'utf8'));
-          if (manifest.version !== '1.3.2') throw new Error('showcase version is not 1.3.2');
+          if (manifest.version !== '2.0.0') throw new Error('showcase version is not 2.0.0');
           if (manifest.baseline !== null) throw new Error('Public showcase must not use a baseline path');
           if (!manifest.scenarios.length || !manifest.scenarios.every(item => item.comparison.status === 'NOT_RUN')) throw new Error('Public showcase comparison must be NOT_RUN');
           if (!(manifest.matrix.status === 'PASS' && manifest.gallery.status === 'PASS' && manifest.ledger.status === 'PASS')) throw new Error('A public V1.3 suite is not PASS');
@@ -256,6 +256,9 @@ jobs:
           test "$(git rev-parse 'v1.3.0^{commit}')" = "$V13_BASELINE_COMMIT"
           test "$(git cat-file -t refs/tags/v1.3.1)" = tag
           test "$(git rev-parse refs/tags/v1.3.1)" = "$V131_BASELINE_TAG_OBJECT"
+          test "$(git cat-file -t refs/tags/v1.3.2)" = tag
+          test "$(git rev-parse refs/tags/v1.3.2)" = "9fe6f0953c8ccb6efdf8e5d58e930851320486b6"
+          test "$(git rev-parse 'v1.3.2^{commit}')" = "6430aa5dea5823e6fc8f5cf8485deb66158df89d"
           test "$(git rev-parse 'v1.3.1^{commit}')" = "$V131_BASELINE_COMMIT"
           for release in v1.3.0 v1.3.1; do
             release_parent="$RUNNER_TEMP/$release-source"
@@ -296,6 +299,10 @@ jobs:
             "https://github.com/one-drop888/goujian-strategy-slides/releases/download/v1.3.1/goujian-strategy-slides-v1.3.1.zip" \
             --output "$RUNNER_TEMP/goujian-v1.3.1-installer.zip"
           printf '7ee0d15488368a876ac2624546f72a13de8bdf01f322ed1055bb8c099d67b3dd  %s\n' "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" | sha256sum --check -
+          curl --fail --location --proto "=https" --tlsv1.2 \
+            "https://github.com/one-drop888/goujian-strategy-slides/releases/download/v1.3.2/goujian-strategy-slides-v1.3.2.zip" \
+            --output "$RUNNER_TEMP/goujian-v1.3.2-installer.zip"
+          printf '3199c61ad77290062ebc5ae65ae1cc008352ce8d7650bed0b2dbe86638de4216  %s\n' "$RUNNER_TEMP/goujian-v1.3.2-installer.zip" | sha256sum --check -
           python3 scripts/capability_parity.py \
             "$RUNNER_TEMP/v1.3.0-source/content" "$RUNNER_TEMP/v1.3.1-source/content" \
             --baseline-zip "$RUNNER_TEMP/goujian-v1.3.0-installer.zip" \
@@ -304,14 +311,14 @@ jobs:
           python3 scripts/capability_parity.py \
             "$RUNNER_TEMP/v1.3.1-source/content" "$GITHUB_WORKSPACE" \
             --baseline-zip "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" \
-            --contract CAPABILITY_PARITY_V1_3_1_TO_V1_3_2 \
-            --json out/capability-parity-v131-v132.json
+            --contract CAPABILITY_PARITY_V1_3_1_TO_V2_0_0 \
+            --json out/capability-parity-v131-v200.json
           python3 - <<'PY'
           import json
           from pathlib import Path
           checks = (
               ('out/capability-parity-v130-v131.json', 'CAPABILITY_PARITY_V1_3_0_TO_V1_3_1', '1.3.0', '1.3.1'),
-              ('out/capability-parity-v131-v132.json', 'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2', '1.3.1', '1.3.2'),
+              ('out/capability-parity-v131-v200.json', 'CAPABILITY_PARITY_V1_3_1_TO_V2_0_0', '1.3.1', '2.0.0'),
           )
           for path, contract, baseline, candidate in checks:
               result = json.loads(Path(path).read_text(encoding='utf-8'))
@@ -321,7 +328,7 @@ jobs:
               assert result['candidate']['version'] == candidate, (path, result['candidate']['version'])
               assert result['visual_review'] == 'NOT_RUN', path
               assert result['company_platform_security'] == 'NOT_VERIFIED', path
-          print('PASS: V1.3.0 -> V1.3.1 and V1.3.1 -> V1.3.2 capability parity')
+          print('PASS: V1.3.0 -> V1.3.1 and V1.3.1 -> V2.0.0 capability parity')
           PY
       - name: Keep tracked source clean before packaging
         if: matrix.node == 24
@@ -411,7 +418,7 @@ jobs:
           test "${npm_test_status[0]}" -eq 0
           test "${npm_test_status[1]}" -eq 0
           cp "$RUNNER_TEMP/source-archive-test.log" "$GITHUB_WORKSPACE/out/source-archive-test.log"
-          python3 - "$GITHUB_WORKSPACE/dist/source.zip" "$source_root" "$RUNNER_TEMP/source-archive-test.log" "$GITHUB_WORKSPACE/out/source-archive-acceptance.json" '1.3.2' "${npm_test_status[0]}" "${npm_test_status[1]}" <<'PY'
+          python3 - "$GITHUB_WORKSPACE/dist/source.zip" "$source_root" "$RUNNER_TEMP/source-archive-test.log" "$GITHUB_WORKSPACE/out/source-archive-acceptance.json" '2.0.0' "${npm_test_status[0]}" "${npm_test_status[1]}" <<'PY'
           import hashlib
           import json
           import sys
@@ -456,14 +463,14 @@ jobs:
           receipt_path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           print('PASS: the extracted candidate source archive passed the full original suite')
           PY
-      - name: Accept the actual installed candidate runtime against the locked v1.3.1 runtime
+      - name: Accept the actual installed candidate runtime against the locked v1.3.2 runtime
         if: matrix.node == 24
         run: |
           set -euo pipefail
           candidate_parent="$RUNNER_TEMP/goujian-candidate-runtime"
           baseline_parent="$RUNNER_TEMP/goujian-baseline-runtime"
           rm -rf "$candidate_parent" "$baseline_parent"
-          python3 - "$candidate_parent" dist/runtime.zip "$baseline_parent" "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" <<'PY'
+          python3 - "$candidate_parent" dist/runtime.zip "$baseline_parent" "$RUNNER_TEMP/goujian-v1.3.2-installer.zip" <<'PY'
           import stat
           import sys
           import zipfile
@@ -491,7 +498,7 @@ jobs:
           candidate = extract(sys.argv[1], sys.argv[2])
           baseline = extract(sys.argv[3], sys.argv[4])
           assert candidate == 186, candidate
-          print(f'PASS: extracted candidate runtime ({candidate} members) and the locked v1.3.1 baseline ({baseline} members)')
+          print(f'PASS: extracted candidate runtime ({candidate} members) and the locked v1.3.2 baseline ({baseline} members)')
           PY
           candidate_root="$candidate_parent/goujian-strategy-slides"
           baseline_root="$baseline_parent/goujian-strategy-slides"
@@ -522,7 +529,7 @@ jobs:
           "$candidate_root/.venv/bin/python" scripts/runtime_acceptance.py \
             --source-root "$GITHUB_WORKSPACE" \
             --runtime-root "$candidate_root" \
-            --baseline-zip "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" \
+            --baseline-zip "$RUNNER_TEMP/goujian-v1.3.2-installer.zip" \
             --baseline-root "$baseline_root" \
             --node-modules "$GITHUB_WORKSPACE/node_modules" \
             --artifact-dir "$GITHUB_WORKSPACE/out/runtime-acceptance-artifacts-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
@@ -569,9 +576,9 @@ jobs:
 
           result = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
           assert result['status'] == 'PASS', result['failures']
-          assert result['capability_parity'] == 'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2'
-          assert result['contract']['candidate_version'] == '1.3.2', result['contract']
-          assert result['contract']['baseline_version'] == '1.3.1', result['contract']
+          assert result['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
+          assert result['contract']['candidate_version'] == '2.0.0', result['contract']
+          assert result['contract']['baseline_version'] == '1.3.2', result['contract']
           execution = result['execution']
           assert execution['installed_runtime_cli'] is True
           assert execution['imports_installed_code'] is False
@@ -639,7 +646,7 @@ jobs:
           assert result['artifacts']['manifest_count'] > 0
           assert result['visual_qa'] == 'NOT_RUN', result['visual_qa']
           assert result['company_platform_security'] == 'NOT_VERIFIED'
-          print('PASS: the installed candidate runtime matched the locked v1.3.1 runtime '
+          print('PASS: the installed candidate runtime matched the locked v1.3.2 runtime '
                 'across the full case matrix, analytics, reasoning and relationship coverage')
           PY
       - name: Package and preflight the optional V1.3 showcase
@@ -676,11 +683,11 @@ jobs:
         if: always() && matrix.node == 24
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: v1.3.2-ci-showcase-node24-python314
+          name: v2.0.0-ci-showcase-node24-python314
           path: |
             out/v1.3-showcase
             out/capability-parity-v130-v131.json
-            out/capability-parity-v131-v132.json
+            out/capability-parity-v131-v200.json
             out/runtime-package.json
             out/runtime-preflight.json
             out/source-package.json

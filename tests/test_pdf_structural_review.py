@@ -793,6 +793,8 @@ class ReviewPolicyTests(PdfTestCase):
         self.assertEqual(report['adjudicated'], 1)
         self.assertEqual(report['blocking'], 0)
         summaries = [{'finding_id': 'PDF-TEST-1', 'path': 'deck.pdf', 'severity': 'HIGH',
+                      'rule_id': PDF_RULE, 'line': None,
+                      'file_sha256': report['items'][0]['pdf_sha256'],
                       'classification': 'blocking-unreviewed'}]
         self.assertEqual(gate.apply_pdf_review(summaries, report), 1)
         self.assertEqual(summaries[0]['severity'], 'HIGH')
@@ -851,6 +853,8 @@ class ReviewPolicyTests(PdfTestCase):
         cases = [
             finding(severity='CRITICAL'),
             finding(keywords={'/OpenAction': 1, '/JS': 1}),
+            finding(keywords={'/OpenAction': True}),
+            finding(keywords={'/OpenAction': 1.0}),
             {**finding(), 'rule_id': 'SOME_OTHER_RULE'},
         ]
         for item in cases:
@@ -859,6 +863,36 @@ class ReviewPolicyTests(PdfTestCase):
             self.assertEqual(report['status'], 'PASS')
             self.assertEqual(report['reason'], 'EXPLICIT_ZERO')
             self.assertEqual(report['adjudicated'], 0)
+
+    def test_same_id_and_path_never_grant_exception_to_other_findings(self):
+        policy = self.approved_policy()
+        findings = [finding(severity='CRITICAL'), finding(),
+                    finding(keywords={'/OpenAction': True}),
+                    finding(keywords={'/OpenAction': 1.0}),
+                    {**finding(), 'rule_id': 'SOME_OTHER_RULE'}]
+        report, _, _ = self.review(benign_pdf(), policy, findings)
+        self.assertEqual(report['eligible'], 1)
+        self.assertEqual(report['items'][0]['finding_index'], 1)
+        summaries = [{'finding_id': raw['id'], 'path': 'deck.pdf',
+                      'rule_id': raw['rule_id'], 'severity': raw['severity'],
+                      'line': None, 'file_sha256': report['items'][0]['pdf_sha256'],
+                      'classification': 'blocking-unreviewed'} for raw in findings]
+        self.assertEqual(gate.apply_pdf_review(summaries, report), 1)
+        self.assertEqual([i for i, x in enumerate(summaries)
+                          if x['classification'] == 'adjudicated-structural-safe'], [1])
+        gate.compare_pdf_summaries({'items': summaries}, report)
+        summaries[0]['pdf_structural_review'] = summaries[1]['pdf_structural_review']
+        with self.assertRaises(gate.GateFailure):
+            gate.compare_pdf_summaries({'items': summaries}, report)
+
+    def test_policy_requires_an_actual_integer_keyword_count(self):
+        for value in (True, 1.0):
+            policy = json.loads(BASE_POLICY.read_text())
+            policy['rule_binding']['metadata_detected_keywords']['/OpenAction'] = value
+            path = self.base / ('bad-policy-' + type(value).__name__ + '.json')
+            path.write_text(json.dumps(policy))
+            with self.assertRaises(gate.GateFailure):
+                gate.load_pdf_policy(path, self.config)
 
     def test_verify_comparison_detects_fact_and_pdf_drift(self):
         policy = self.approved_policy()
@@ -978,6 +1012,20 @@ class GatePdfTests(PdfTestCase):
         code, stdout, stderr = self.verify(receipt, out, config)
         self.assertEqual(code, 1)
         self.assertIn('FORGED_OR_CHANGED_ARTIFACT', stderr)
+
+    def test_malformed_same_id_finding_still_blocks_the_entire_package(self):
+        approved = gate.load_pdf_policy(
+            self.policy_variant('e2e-collision.json', status='APPROVED'), self.config)
+        config = self.config_with_policy('e2e-collision-config.json', approved['path'])
+        code, receipt, _, stdout, stderr = self.scan(config, [
+            finding(), finding(severity='CRITICAL'),
+            finding(keywords={'/OpenAction': True}),
+            finding(keywords={'/OpenAction': 1.0})])
+        self.assertEqual(code, 1, (stdout, stderr))
+        self.assertEqual(receipt['findings']['blocking_total'], 4)
+        self.assertEqual(receipt['findings']['blocking_policy_adjudicated'], 1)
+        self.assertEqual(receipt['findings']['blocking_unreviewed'], 3)
+        self.assertEqual(receipt['status'], 'FAIL')
 
     def test_pending_policy_blocks_the_whole_gate(self):
         config = self.config_with_policy(

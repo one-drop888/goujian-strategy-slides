@@ -7,14 +7,14 @@ Install the complete repository or release installer. A wrapped ZIP extracts to 
 | Tier | Requirements | Scope |
 |---|---|---|
 | Core | Node18+, Python3.9+, project npm dependencies | Native text/shapes/tables/charts, schema, calculations, core checks |
-| Secure images/full QA | Python3.11+, Pillow13.0.0, core tier | Image decoding, pixel text measurement, full rendered QA; the complete development suite requires the source archive |
+| Secure images/full QA | Python3.11+, source-bound Pillow 13.1.0.dev0, native build prerequisites, core tier | Image decoding, pixel text measurement, full rendered QA; the complete development suite requires the source archive |
 | Render | Secure tier + LibreOffice, Poppler, fontconfig and fonts | Linux-tested PDF/PNG render and montage; recipient Office parity remains unverified |
 
 Use a maintained Node LTS release (24 recommended) and a supported Python release with current security patches. The older core floor records compatibility, not vendor security support.
 
 No old Pillow fallback is installed on Python3.9/3.10. Presence of an affected Pillow version is not readiness. The runtime reports this limitation; it does not weaken security checks to obtain a PASS. No font file or Office runtime is bundled.
 
-## Release archives and test contract (V1.3.2)
+## Release archives and test contract (V1.3.2 historical example)
 
 | Archive | Use | What its tests prove |
 |---|---|---|
@@ -63,10 +63,36 @@ Manual alternative:
 npm ci
 python3 -m venv .venv
 . .venv/bin/activate
-python3 -m pip install -r requirements-render.txt
+python3 core/qa/secure_deps.py install requirements-render.txt
 ```
 
 If npm reports `EALLOWSCRIPTS` before installing dependencies, inspect the configuration named in npm's error. The acceptance host had a pre-existing `allow-scripts` setting that npm11 rejects for project installs. A clean test used a command-scoped empty user configuration with the same registry; it did not edit machine configuration. In a managed environment, correct the setting through the applicable npm policy rather than disabling required installation controls. Bootstrap reports this error and leaves global configuration intact.
+
+## V2 source-bound image dependency prerequisites
+
+The V2 secure tier uses the exact upstream Pillow fix identified by commit
+`f1d7ae17507a9131ee5f7599dd045a6ef4d40e08` and a SHA256-bound public archive.
+The version alone is not trusted: old wheels with the same development version
+are rejected. Bootstrap and CI use the same two-stage source installer, with
+hash-locked setuptools and pybind11 and no automatic build-dependency lookup.
+Pillow 13.0.0 is no longer accepted. No compiler or operating-system libraries
+are installed by Bootstrap.
+
+On Ubuntu/Debian, prepare these system build prerequisites before Bootstrap
+or the source installer (use the OS package manager with normal authorization):
+
+```bash
+sudo apt-get update
+sudo apt-get install build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
+```
+
+The source build requires a working Python C build toolchain and the listed
+image/font capabilities. Linux x86_64 is the tested release target for the
+source path. Native macOS/Windows build toolchain and system library setup are
+not verified; use the core tier or an appropriately provisioned Linux/WSL
+environment rather than falling back to an unverified Pillow wheel. The OS
+libraries are maintained by the OS distributor, not vendored or covered by the
+Python/npm advisory report.
 
 ## Render tools and fonts
 

@@ -35,9 +35,7 @@ class SystemProbe:
         try:return json.loads(path.read_text(encoding='utf-8')).get('version')
         except (OSError,ValueError):return None
     def pillow_version(self):
-        try:return importlib.metadata.version('Pillow'),None
-        except importlib.metadata.PackageNotFoundError:return None,None
-        except Exception as error:return None,str(error)
+        return secure_deps.pillow_version()
     def exists(self,path):return Path(path).exists()
     def venv_python(self,venv):
         candidate=Path(venv)/('Scripts/python.exe' if sys.platform.startswith('win') else 'bin/python')
@@ -209,15 +207,15 @@ def inspect(probe=None):
                             detected={'python':version_text(venv_python_version),'pillow':venv_pillow},
                             detail='Isolated virtual environment found'))
     pillow,error=probe.pillow_version()
-    pillow_secure=secure_deps.pillow_is_secure(pillow)
+    pillow_secure=secure_deps.pillow_is_secure(pillow, error is None)
     if pillow and pillow_secure:
         checks.append(check(id='pillow',requirement='OPTIONAL',status='PRESENT',detected=pillow,
                             detail=f'Active interpreter has Pillow {pillow} (secure tier)'))
     elif pillow:
         checks.append(check(id='pillow',requirement='OPTIONAL',status='BROKEN',detected=pillow,
-                            detail=f'Pillow {pillow} is affected by published advisories and is unsafe for untrusted image processing',
+                            detail=f'Pillow {pillow} is not the verified fixed source; published advisories or missing provenance block untrusted image processing',
                             impact='Untrusted raster preparation and secure image rendering unavailable; core spec/geometry/PPTX inspection remains available',
-                            recovery=f'Recreate .venv with Python {version_text(secure_python)}+ and install requirements-render.txt (Pillow {secure_deps.version_text(secure_deps.MIN_PILLOW)}); never install an older vulnerable Pillow fallback'))
+                            recovery=f'Recreate .venv with Python {version_text(secure_python)}+ and run the source-bound installer (Pillow {secure_deps.PILLOW_VERSION}); never install an older vulnerable Pillow fallback'))
     elif error:
         checks.append(check(id='pillow',requirement='OPTIONAL',status='BROKEN',detected=error,
                             impact='Asset preparation and PNG rendering unavailable',
@@ -229,7 +227,7 @@ def inspect(probe=None):
                             recovery=f'Optional: run npm run bootstrap with Python {version_text(secure_python)}+ to install the secure image tier'))
     effective_python=venv_python_version or python_tuple
     effective_pillow=venv_pillow if venv_python else pillow
-    secure_status=secure_deps.secure_image_status(python=effective_python,pillow=effective_pillow)
+    secure_status=secure_deps.secure_image_status(python=effective_python,pillow=effective_pillow,provenance=(bool(venv_pillow) if venv_python else error is None))
     if secure_status['status']=='AVAILABLE':
         checks.append(check(id='secure-image',requirement='OPTIONAL',status='PRESENT',
                             detected={'runtime':'venv' if venv_python else 'active',**secure_status},
@@ -240,7 +238,7 @@ def inspect(probe=None):
                             detected={'runtime':'venv' if venv_python else 'active',**secure_status},
                             detail=secure_status['reason'],
                             impact='Untrusted raster preparation and native render/montage unavailable; core spec/geometry/PPTX inspection remains available',
-                            recovery=(f'Use Python {secure_status["min_python"]}+ and install requirements-render.txt (Pillow {secure_status["min_pillow"]}) in an isolated .venv; never fall back to an older vulnerable Pillow'
+                            recovery=(f'Use Python {secure_status["min_python"]}+ and run the source-bound installer (Pillow {secure_status["min_pillow"]}) in an isolated .venv; never fall back to an older vulnerable Pillow'
                                       if secure_status['status']=='INSECURE' else
                                       f'Optional: run npm run bootstrap with Python {secure_status["min_python"]}+ to install the secure image tier')))
     checks.append(command_check(probe,'libreoffice',['libreoffice','soffice'],

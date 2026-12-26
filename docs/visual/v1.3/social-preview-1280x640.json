@@ -5,8 +5,8 @@
     "width": 1280,
     "height": 640
   },
-  "sha256": "0185436d5c1838865c7da8164d7eada54e6fba66ae9242d64abcce8ea33e5f17",
-  "bytes": 112002,
+  "sha256": "c0a9d6a330b0cc69c04ed593d3aa2a3646de8380f875e7b1a01200d29ccc4acc",
+  "bytes": 111704,
   "title": "Goujian Strategy Slides",
   "subtitle": "Analytical visual intelligence for strategy decks",
   "sources": [
@@ -16,7 +16,7 @@
       "page": 4,
       "width": 1867,
       "height": 1050,
-      "sha256": "c6ff3df31867ef8831001bb7950e73ccc8fea54723f120728ca8880e86091f3c"
+      "sha256": "06c73a72af875d741146d5ec684567dad1c52ec032a85889f6107c1c6d2bd43d"
     },
     {
       "label": "Categorical comparison \u00b7 corporate",
@@ -24,7 +24,7 @@
       "page": 6,
       "width": 1867,
       "height": 1050,
-      "sha256": "22c9571d0674d8bde5c03bb87632fc7afef2737eca20d1fcf7f1fe79fc748d00"
+      "sha256": "7d42b67f842c0d6df56e92926f2b819a0436ab70e48d9b4ee674c8e25bac7044"
     },
     {
       "label": "Branch swimlane \u00b7 light",
@@ -32,7 +32,7 @@
       "page": 1,
       "width": 1867,
       "height": 1050,
-      "sha256": "aa1d8c260c81c6f4f01227611782fc0fe618737ccdfb16fe68e025b0a1b8833b"
+      "sha256": "4b7d49a1df0c788cdbdae5ddc828b79d0d35c6a7a7edaee205d4dcb4cf3c5ce9"
     }
   ],
   "review": {

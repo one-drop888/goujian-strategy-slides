@@ -1,0 +1,92 @@
+name: Render preview evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/v2.0.0-candidate']
+    paths: ['.github/workflows/previews.yml', 'core/**', 'skill/**', 'scripts/**', 'package*.json', 'requirements-render.txt']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Prepare pinned comparison and render tools
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse refs/tags/v1.2.1)" = 5a4fd156b7bb1daaf756489704ab420e68329cf5
+          test "$(git rev-parse 'v1.2.1^{commit}')" = fb55b1cc92e52923027c2a5ad405d3ee92b42f25
+          mkdir -p "$RUNNER_TEMP/v1.2.1-source"
+          git archive --format=tar.gz --prefix=content/ v1.2.1 -o "$RUNNER_TEMP/v1.2.1-tag.tar.gz"
+          tar -xzf "$RUNNER_TEMP/v1.2.1-tag.tar.gz" -C "$RUNNER_TEMP/v1.2.1-source"
+          python3 - <<'PY'
+          import json, hashlib, os
+          from pathlib import Path
+          base = Path(os.environ['RUNNER_TEMP'])
+          (base/'v1.2.1-source/baseline-source-manifest.json').write_text(json.dumps({
+              'commit':'fb55b1cc92e52923027c2a5ad405d3ee92b42f25',
+              'archive_sha256': hashlib.sha256((base/'v1.2.1-tag.tar.gz').read_bytes()).hexdigest(),
+              'path':'runner-temp/v1.2.1-source/content',
+              'purpose':'Preview comparison against pinned tag'
+          }))
+          PY
+          sudo apt-get update -qq
+          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
+          npm ci
+          python3 core/qa/secure_deps.py install requirements-render.txt
+      - name: Run reviewed build tests and regenerate previews from synthetic inputs
+        run: |
+          set -euo pipefail
+          node --test tests/test_brief.js tests/test_narrative.js
+          node scripts/build_showcase.js --baseline-root "$RUNNER_TEMP/v1.2.1-source/content"
+          (cd docs/visual/v1.3 && sha256sum -c checksums.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generated-preview-evidence
+          path: |
+            docs/visual/v1.3
+            out/v1.3-showcase/engine-source-fingerprint.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Inventory all 21 synthetic PDFs for independent structural review
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("out/v1.3-showcase")
+          manifest = json.loads((root / "showcase.manifest.json").read_text())
+          files = sorted(root.rglob("*.pdf"))
+          if len(files) != 21 or len(list(root.glob("scenarios/*/before/deck.pdf"))) != 3:
+              raise SystemExit("Expected the full 21-PDF showcase including 3 baseline renders")
+          if not manifest["baseline"]["immutable"] or manifest["baseline"]["declared_commit"] != "fb55b1cc92e52923027c2a5ad405d3ee92b42f25":
+              raise SystemExit("Unexpected historical baseline")
+          inventory = {
+              "commit": os.environ["GITHUB_SHA"],
+              "engine": manifest["engine_source_fingerprint"]["aggregate_sha256"],
+              "baseline": manifest["baseline"]["declared_commit"],
+              "files": {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+          }
+          Path("out/pdf-inventory.json").write_text(json.dumps(inventory, indent=2) + "\n")
+          PY
+      - name: Retain raw PDF evidence without publishing a release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-pdf-inputs
+          path: |
+            out/pdf-inventory.json
+            out/v1.3-showcase/engine-source-fingerprint.json
+            out/v1.3-showcase/showcase.manifest.json
+            out/v1.3-showcase/**/*.pdf
+          if-no-files-found: error
+          retention-days: 14

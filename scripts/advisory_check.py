@@ -29,6 +29,9 @@ DEFAULT_SCANNER_LOCK = ROOT / 'security/requirements-lock.txt'
 DEFAULT_PACKAGE_LOCK = ROOT / 'package-lock.json'
 DEFAULT_REQUIREMENTS = ROOT / 'requirements-render.txt'
 CHECK_NAME = 'GOUJIAN_PUBLIC_ADVISORY_CHECK'
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from core.qa import secure_deps
 
 
 class AdvisoryFailure(Exception):
@@ -76,24 +79,21 @@ def load_config(path):
 
 
 def parse_pinned_requirements(path):
-    coordinates = []
     text = Path(path).read_text(encoding='utf-8')
-    for line in text.splitlines():
-        line = line.strip()
-        if not line or line.startswith('#'):
-            continue
-        requirement = line.split(';', 1)[0].strip()
-        match = re.match(r'^([A-Za-z0-9_.-]+)==([^\s;]+)$', requirement)
-        if not match:
-            fail('UNPINNED_REQUIREMENT', 'requirement is not an exact pin: {}'.format(line[:120]))
-        name, version = match.groups()
-        coordinates.append({
-            'ecosystem': 'PyPI', 'name': name, 'version': version,
-            'source': Path(path).name,
-        })
-    if not coordinates:
-        fail('EMPTY_GRAPH', 'no pinned requirements found in {}'.format(path))
-    return coordinates
+    errors = secure_deps.validate_requirements_text(text)
+    if errors:
+        fail('UNPINNED_REQUIREMENT', '; '.join(errors))
+    source = Path(path).name
+    # Both public identities are needed: the prerelease version alone predates
+    # the fix, and the Git commit alone may lack package advisory coverage.
+    return [
+        {'ecosystem': 'PyPI', 'name': 'Pillow', 'version': secure_deps.PILLOW_VERSION,
+         'source': source},
+        {'ecosystem': 'Git', 'name': 'Pillow', 'version': secure_deps.PILLOW_COMMIT,
+         'source': source, 'commit': secure_deps.PILLOW_COMMIT},
+        *[{'ecosystem': 'PyPI', 'name': name, 'version': version, 'source': source}
+          for name, version, _ in secure_deps.BUILD_TOOLS],
+    ]
 
 
 def parse_scanner_lock(path, config):
@@ -179,10 +179,12 @@ def deduplicate(coordinates):
 
 
 def query_osv(coordinates, endpoint, timeout, transport=None):
-    queries = [{
-        'package': {'ecosystem': item['ecosystem'], 'name': item['name']},
-        'version': item['version'],
-    } for item in coordinates]
+    queries = [
+        {'commit': item['commit']} if item['ecosystem'] == 'Git' else {
+            'package': {'ecosystem': item['ecosystem'], 'name': item['name']},
+            'version': item['version'],
+        } for item in coordinates
+    ]
     body = json.dumps({'queries': queries}, sort_keys=True).encode('utf-8')
     request = urllib.request.Request(
         endpoint, data=body, method='POST',
@@ -216,7 +218,7 @@ def query_osv(coordinates, endpoint, timeout, transport=None):
     for coordinate, result in zip(coordinates, results):
         if not isinstance(result, dict):
             fail('ADVISORY_MALFORMED_RESPONSE', 'OSV result entry is not an object')
-        vulns = result.get('vulns') or []
+        vulns = result.get('vulns', [])
         if not isinstance(vulns, list):
             fail('ADVISORY_MALFORMED_RESPONSE', 'OSV vulns entry is not a list')
         for vuln in vulns:

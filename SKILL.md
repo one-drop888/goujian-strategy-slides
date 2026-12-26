@@ -1,7 +1,7 @@
 ---
 name: goujian-strategy-slides
 metadata:
-  version: "1.3.2"
+  version: "2.0.0"
 description: "专业AI PPT制作技能，适用于经营分析、战略规划、销售汇报、市场研究、项目复盘及技术方案等场景。结合结构化思考、证据分析、汇报叙事与可视化设计，辅助生成原生可编辑PPTX，并提供质量检查与视觉复核流程。"
 license: Apache-2.0
 ---
@@ -15,6 +15,20 @@ Think → Structure → Visualize → Build → Validate
 Build a structured argument using **Question → Evidence → Judgment → Action**.
 High information density ≠ high text density. Preserve the user's decision, evidence and uncertainty.
 
+## Decision-first reporting
+
+For executive, budget, policy, allocation and multi-source reviews, follow
+[decision review](skill/references/narrative-graph.md#决策汇报与多轮修改) before drafting and again before delivery.
+Put the request and its key reason on the first substantive page. Give each page a distinct
+job. Merge repeated arguments while preserving evidence, exceptions and useful detail.
+Keep audience preferences private. For revisions preserve the approved original, update all
+dependent totals and claims, then check the exact diff. For these workflows author a narrative
+and a separate private brief. Run `node core/semantics/narrative.js spec.json brief.json`
+(append the previous spec for scoped edits). For reviewed builds append `--out out/review.pptx`.
+Use max_pages for an overall limit, sources for conflicting inputs, and options for
+alternative recommendations. Resolve failures and document the specific reason for
+retaining flagged pairs before rendering. Keep the private brief and report off the slides. Ordinary legacy builds and limited direct PPTX edits keep their existing routes.
+
 ## Analytical and visual workflow (V1.3)
 
 For an analytical report, first establish the decision question, source ledger, metric definitions, units, time windows, denominators, deduplication and cohort maturity. Separate fact, calculation, hypothesis and recommendation. Preserve limitations and missing values. Do not infer that an optional behavior such as a test drive causes sales.
@@ -25,11 +39,11 @@ For a complex deck, author the question→claim→evidence→slide→decision na
 
 Run Doctor/bootstrap as needed, validate the original spec/plan, build native PPTX, run semantic and structural QA, then render and inspect actual pages. Keep the original rebuildable spec; `effective_spec` is internal. Repair wrong units, misleading claims, unresolved collisions and unreadable charts before delivery. Aesthetic and semantic reviewer judgments remain separate from deterministic PASS.
 
-Details: [numeric and visual contract](skill/references/analytical-visual-intelligence.md), [narrative graph](skill/references/narrative-graph.md), [migration](docs/MIGRATION_V1_3.md). Environment tiers: Python3.9+ core; Python3.11+/Pillow13 secure images/full rendering. Company/Agensi import approval requires actual platform testing, never local QA alone.
+Details: [numeric and visual contract](skill/references/analytical-visual-intelligence.md), [narrative graph](skill/references/narrative-graph.md), [migration](docs/MIGRATION_V1_3.md). Environment tiers: Python3.9+ core; Python3.11+ with the exact fixed Pillow source in requirements-render.txt for secure images/full rendering. Company/Agensi import approval requires actual platform testing, never local QA alone.
 
 ## Runtime and paths
 
-Install the official complete Runtime ZIP **or** a full Source checkout. Run commands from the installed skill root. Prefer `npm ci` for the committed lockfile, or run `npm run bootstrap` to create an isolated `.venv` and install from the lockfile; `npm run bootstrap -- --dry-run --json` previews the actions. After bootstrap, activate the environment with `. .venv/bin/activate` before running Node/Python helpers so `python3` resolves to the isolated interpreter. Run `npm run doctor -- --json` to report tool presence and recovery without claiming execution. Core QA also requires Python 3.9+. Secure image preparation and the full test suite require Python3.11+ and Pillow13; older Python runs the core-only tier. Optional rendering additionally needs LibreOffice, Poppler and Noto fonts; use [installation instructions](README.en.md#installation).
+Install the official complete Runtime ZIP **or** a full Source checkout. Run commands from the installed skill root. Prefer `npm ci` for the committed lockfile, or run `npm run bootstrap` to create an isolated `.venv` and install from the lockfile; `npm run bootstrap -- --dry-run --json` previews the actions. After bootstrap, activate the environment with `. .venv/bin/activate` before running Node/Python helpers so `python3` resolves to the isolated interpreter. Run `npm run doctor -- --json` to report tool presence and recovery without claiming execution. Core QA also requires Python 3.9+. Secure image preparation and the full test suite require Python3.11+ and the source-bound Pillow installation; older Python runs the core-only tier. Optional rendering additionally needs LibreOffice, Poppler and Noto fonts; use [installation instructions](README.en.md#installation).
 
 The repository root contains the only `SKILL.md`. Resolve relative links against that root. The official installation ZIP is the complete lightweight runtime: it carries every product capability but omits the Source-only release packaging, security-preflight tooling and hostile-source negative fixtures. Install the full Source tree to run those developer/release commands, the complete release security gate or the full test suite. The optional showcase ZIP is a separate review artifact and is not required for normal use.
 

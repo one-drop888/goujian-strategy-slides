@@ -59,6 +59,17 @@ HIGH 或 CRITICAL 发现会阻止发布。另有一个范围很窄的 PDF 结构
 或任何新增、变更的检查器/解析器/策略都需新的独立评审并失败关闭。原始证据始终保留，
 JavaScript 行为分析与语义分析明确标记为 `NOT_RUN`。
 
+## V2 source-bound render dependency
+
+The optional source-built Pillow dependency is bound to the exact public upstream
+commit, its archive SHA256, the real package version and hash-locked build tools
+in requirements-render.txt. The live advisory helper queries **both** the public
+PyPI version and exact public Git commit as well as the build tool coordinates.
+Every finding, service error or malformed response remains blocking. The actual
+installer verifies archive integrity, source provenance and native capabilities;
+a version-only or rolling nightly installation cannot satisfy the secure tier.
+This is not an advisory waiver; historical checkpoints above remain historical.
+
 ## Architecture / 架构
 
 - `scripts/security_preflight.py` — the original product preflight, retained
@@ -125,7 +136,7 @@ python3.14 -m venv .venv-security
   --index-url https://pypi.org/simple \
   -r security/pdf-parser-requirements.txt
 .venv-security/bin/skill-scanner --version   # expects 2.3.1
-.venv-security/bin/python -c "import pypdf; print(pypdf.__version__)"  # 6.21.3
+.venv-security/bin/python -c "import pypdf; print(pypdf.__version__)"  # 7.4.2
 .venv-security/bin/python -m unittest tests.test_pdf_structural_review -v
 ```
 
@@ -585,7 +596,7 @@ confined to that isolated environment. This is not a legal block on the
 unmodified, non-redistributed tool. Confirm the distribution position only if
 the scanner environment itself is ever shipped to a third party.
 
-`pypdf` 6.21.3 is a separate BSD-3-Clause tool, installed from the official
+`pypdf` 7.4.2 is a separate BSD-3-Clause tool, installed from the official
 PyPI wheel whose SHA256 is pinned in `security/pdf-parser-requirements.txt`. It
 is also confined to the isolated scanner/verifier environments and is **not**
 in any Goujian archive, the product runtime, `package.json`, or Bootstrap. The

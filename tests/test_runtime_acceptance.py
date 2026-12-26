@@ -18,7 +18,7 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def make_candidate(root, version='1.3.2', extra_files=(), scripts=None):
+def make_candidate(root, version='2.0.0', extra_files=(), scripts=None):
     root = Path(root)
     (root / 'distribution').mkdir(parents=True, exist_ok=True)
     files = [f'asset-{index:03d}.txt' for index in range(185)]
@@ -52,7 +52,7 @@ def make_candidate(root, version='1.3.2', extra_files=(), scripts=None):
     return root
 
 
-def make_baseline_zip(path, version='1.3.1'):
+def make_baseline_zip(path, version='1.3.2'):
     archive = Path(path)
     members = {
         'goujian-strategy-slides/package.json': json.dumps({'version': version}).encode('utf-8'),
@@ -87,7 +87,7 @@ class CandidateEvidenceTests(unittest.TestCase):
         self.assertTrue(evidence['source_only_members_absent'])
 
     def test_wrong_candidate_version_is_rejected(self):
-        make_candidate(self.root, version='1.3.1')
+        make_candidate(self.root, version='1.3.2')
         evidence = acceptance.candidate_runtime_evidence(self.root)
         self.assertEqual(evidence['status'], 'FAIL')
         self.assertTrue(any('version' in item for item in evidence['failures']))
@@ -155,8 +155,8 @@ class BaselineEvidenceTests(unittest.TestCase):
 class ContractAndSourceTests(unittest.TestCase):
     def test_only_the_frozen_current_contract_is_accepted(self):
         rule = acceptance.contract_rule(acceptance.CONTRACT_NAME)
-        self.assertEqual(rule['baseline_version'], '1.3.1')
-        self.assertEqual(rule['candidate_version'], '1.3.2')
+        self.assertEqual(rule['baseline_version'], '1.3.2')
+        self.assertEqual(rule['candidate_version'], '2.0.0')
         with self.assertRaises(ValueError):
             acceptance.contract_rule('CAPABILITY_PARITY_V1_3_0_TO_V1_3_1')
 

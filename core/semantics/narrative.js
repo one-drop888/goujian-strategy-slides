@@ -130,3 +130,215 @@ function inspectNarrative(spec,{plan}={}) {
   return {status:errors.length?'FAIL':'PASS_WITH_NOTES',scope:'declared graph, referenced output presence and exact duplicate candidates; not source authenticity or semantic inference',errors,notes,bindings,redundancy,review_required:true,coverage:{slides:validNodes.size,total_slides:slides.length,claims:usedClaims.size,total_claims:claims.size,evidence:usedEvidence.size,total_evidence:evidence.size,decisions:usedDecisions.size},checks:{NARRATIVE_COHERENCE:errors.length?'FAIL':'PASS_WITH_NOTES',CROSS_SLIDE_REDUNDANCY:redundancy.length?'PARTIAL':'PASS',CLAIM_COVERAGE:errors.some(x=>x.includes('claim'))?'FAIL':'PASS',EVIDENCE_PRESERVATION:errors.some(x=>x.includes('evidence'))?'FAIL':'PASS',DECISION_RELEVANCE:decisions.size?'PASS_WITH_NOTES':'PARTIAL',VISUALIZATION_OPPORTUNITY_REVIEW:'NOT_RUN'}};
 }
 module.exports={inspectNarrative,ROLES,RELATIONS};
+
+// Read-only decision review. Keep private meeting constraints outside the deck.
+const fs = require('node:fs');
+const {isDeepStrictEqual: equal} = require('node:util');
+
+const {close,compensatedSum} = require('../reasoning/calculations');
+
+function requireThat(ok, message) {
+  if (!ok) throw new Error(message);
+}
+const filled = value => typeof value === 'string' && value.trim().length > 0;
+const clean = text => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu, '');
+
+function changedPaths(a, b, path = '') {
+  if (equal(a, b)) return [];
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' ||
+      Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== b.length))
+    return [path];
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap(key =>
+    changedPaths(a[key], b[key], path + '/' + key.replace(/~/g, '~0').replace(/\//g, '~1')));
+}
+
+// A claim may have several source values. Never silently choose a conflicting one.
+function checkSources(spec, sources, errors) {
+  requireThat(Array.isArray(sources), 'Expected sources');
+  const targets = new Set();
+  for (const rule of sources) {
+    const {pointer, metric, period, unit, observations, selected, reason} = rule;
+    requireThat(filled(pointer) && !targets.has(pointer) && [metric,period,unit].every(filled) &&
+      Array.isArray(observations) && observations.length, 'Invalid source binding');
+    targets.add(pointer);
+    const ids = new Set();
+    for (const item of observations) {
+      requireThat(filled(item.id) && !ids.has(item.id) &&
+        (filled(item.value) || Number.isFinite(item.value)), 'Invalid source observation');
+      ids.add(item.id);
+    }
+    const conflict = observations.some(item => item.value !== observations[0].value);
+    if (conflict && (!selected || !filled(reason))) {
+      errors.push('Resolve source conflict: ' + pointer);
+      continue;
+    }
+    const chosen = selected === undefined ? observations[0] : observations.find(item => item.id === selected);
+    requireThat(chosen, 'Unknown selected source');
+    if (getPointer(spec,pointer) !== chosen.value) errors.push('Source mismatch: ' + pointer);
+  }
+}
+
+// Bind comparison options to real pages and evidence-bearing claims.
+function checkOptions(spec, options, errors) {
+  if (options === undefined) return;
+  const {alternatives, recommended, rationale, baseline, sample} = options;
+  requireThat(Array.isArray(alternatives) && alternatives.length >= 2 &&
+    [recommended,rationale,baseline].every(filled) && Array.isArray(sample) &&
+    sample.length > 0 && sample.every(filled) && new Set(sample).size === sample.length,
+    'Specify a comparison basis, fixed sample and justified recommendation');
+  const ids = new Set(), paths = new Set();
+  for (const option of alternatives) {
+    const {id,benefit,risk,basis,labels,benchmark,claim_id} = option;
+    requireThat([id,benefit,risk,basis,labels,benchmark,claim_id].every(filled) &&
+      !ids.has(id) && !paths.has(labels), 'Require distinct options and sample bindings');
+    ids.add(id);
+    paths.add(labels);
+    const claim = spec.narrative.claims.find(c => c.id === claim_id);
+    const node = spec.narrative.nodes.find(n => n.slide === option.slide);
+    requireThat(claim?.evidence_ids?.length && node?.claim_ids?.includes(claim_id) &&
+      [labels,benchmark].every(p => p.startsWith('/slides/' + (option.slide-1) + '/')),
+      'Bind options to evidence and content on their declared page');
+    if (!equal(getPointer(spec,labels),sample) || getPointer(spec,benchmark) !== baseline)
+      errors.push('Different sample or benchmark: ' + id);
+  }
+  requireThat(ids.has(recommended), 'Recommendation must name an existing option');
+}
+
+function checkDisposition(candidates, keep) {
+  requireThat(Array.isArray(keep), 'Expected keep list');
+  const handled = new Set();
+  for (const {slides,reason} of keep) {
+    requireThat(filled(reason) && candidates.some(item => equal(item.slides,slides)),
+      'State why both flagged pages are needed');
+    handled.add(JSON.stringify(slides));
+  }
+  return candidates.filter(item => !handled.has(JSON.stringify(item.slides)));
+}
+
+function review(spec, brief, previous) {
+  requireThat(spec.slides?.length && spec.narrative, 'Expected slides and narrative');
+  const graph = inspectNarrative(spec);
+  requireThat(!graph.errors.length, graph.errors.join('\n'));
+  const {nodes, decisions = []} = spec.narrative;
+  const {audience, mode, pages, constraints = [], edit, max_body, comparisons = []} = brief;
+  requireThat(filled(audience) && ['decision','analysis','execution'].includes(mode), 'Missing audience or mode');
+  requireThat(Array.isArray(pages) && pages.length === nodes.length, 'Describe every page');
+  requireThat(Array.isArray(constraints) && Array.isArray(comparisons), 'Expected lists');
+  const errors = [], candidates = [...graph.redundancy], changes = [];
+  const ordered = [...nodes].sort((a,b) => a.slide - b.slide);
+  const body = ordered.filter(n => !['cover','transition','appendix'].includes(n.role));
+  requireThat(body.length, 'No substantive pages');
+  if (brief.max_pages !== undefined) {
+    requireThat(Number.isInteger(brief.max_pages) && brief.max_pages > 0, 'Invalid total page limit');
+    if (ordered.length > brief.max_pages) errors.push('Total page limit exceeded including appendix');
+  }
+  checkSources(spec,brief.sources ?? [],errors);
+  checkOptions(spec,brief.options,errors);
+  if (max_body !== undefined) {
+    requireThat(Number.isInteger(max_body) && max_body > 0, 'Invalid body limit');
+    if (body.length > max_body) errors.push('Body exceeds agreed limit');
+  }
+  if (mode === 'decision') {
+    requireThat(decisions.some(d => d.id === brief.decision_id), 'Unknown primary decision');
+    if (!body[0].decision_ids?.includes(brief.decision_id)) errors.push('Bring decision forward');
+    requireThat(allowedTextPath(brief.ask_pointer), 'Bind request to slide content');
+    const ask = getPointer(spec.slides[body[0].slide - 1], brief.ask_pointer);
+    if (!filled(ask) || !filled(brief.ask) || !ask.includes(brief.ask))
+      errors.push('Opening request missing from bound text');
+  }
+  const retained = new Map(ordered.map(n => [n.slide,new Set()]));
+  for (const binding of graph.bindings) retained.get(binding.slide).add(binding.content_sha256);
+  for (const node of ordered) {
+    const page = pages[node.slide - 1];
+    requireThat(page.slide === node.slide && filled(page.adds) && filled(page.topic),
+      'Missing topic or contribution on slide ' + node.slide);
+    if (!body.includes(node)) continue;
+    for (const prior of body.filter(p => p.slide < node.slide)) {
+      const before = pages[prior.slide - 1];
+      const repeats = clean(before.adds) === clean(page.adds);
+      const sameQuestion = clean(prior.question) === clean(node.question);
+      const sameTopic = clean(before.topic) === clean(page.topic);
+      const subset = (field) => (node[field] || []).every(id => prior[field]?.includes(id));
+      const evidence = retained.get(node.slide);
+      const recycled = evidence.size > 0 && [...evidence].every(hash => retained.get(prior.slide).has(hash));
+      const expanded = prior.role === 'summary' && node.role === 'detail' && filled(node.expansion_note);
+      if (repeats || sameQuestion || (!expanded && sameTopic && (recycled || subset('evidence_ids')) && subset('decision_ids'))) {
+        candidates.push({slides:[prior.slide,node.slide], kind:repeats ? 'same_contribution' :
+          sameQuestion ? 'same_question' : 'topic_without_new_evidence', reason:node.expansion_note || null});
+      }
+    }
+  }
+  for (const rule of constraints) {
+    requireThat(filled(rule.label) && Object.hasOwn(rule,'expected'), 'Invalid constraint');
+    if (!equal(getPointer(spec,rule.pointer),rule.expected)) errors.push('Constraint changed: ' + rule.label);
+  }
+  // Compare actual header/sample cells, not the author's free-text description.
+  for (const group of comparisons) {
+    requireThat(Array.isArray(group) && group.length >= 2 && new Set(group).size === group.length,
+      'Bind at least two distinct comparison paths');
+    const values = group.map(p => getPointer(spec,p));
+    if (values.slice(1).some(v => !equal(v,values[0]))) errors.push('Inconsistent comparison: ' + group.join(', '));
+  }
+  const totals = brief.totals ?? [];
+  requireThat(Array.isArray(totals), 'Invalid totals');
+  for (const {parts,total,unit,period} of totals) {
+    requireThat(filled(unit) && filled(period) && Array.isArray(parts) && parts.length >= 2 &&
+      new Set([...parts,total]).size === parts.length + 1, 'Expected distinct same-scope amount paths');
+    const values = parts.map(path => getPointer(spec,path));
+    const reported = getPointer(spec,total);
+    requireThat([...values,reported].every(Number.isFinite), 'Use raw numeric amounts');
+    if (!close(compensatedSum(values),reported)) errors.push('Reconcile total: ' + total);
+  }
+  if (edit !== undefined || previous !== undefined) {
+    requireThat(previous && Array.isArray(edit?.allow) && edit.allow.length, 'Supply baseline and edit.allow');
+    for (const p of edit.allow) {
+      const value = getPointer(previous,p);
+      requireThat(value === null || typeof value !== 'object', 'Only existing leaf edits allowed');
+      const next = getPointer(spec,p);
+      requireThat(next === null || typeof next !== 'object', 'Expected leaf value');
+    }
+    changes.push(...changedPaths(previous,spec));
+    for (const p of changes) if (!edit.allow.includes(p)) errors.push('Unexpected edit: ' + p);
+  }
+  const pending = checkDisposition(candidates,brief.keep ?? []);
+  return {status:errors.length ? 'FAIL' : pending.length ? 'REVIEW' : 'CHECKED',
+    pending,
+    audience, mode, body_pages:body.length, errors, candidates, changes, notes:graph.notes,
+    human_review_required:true};
+}
+
+function read(file) {
+  return JSON.parse(fs.readFileSync(file,'utf8'));
+}
+async function runBrief(args) {
+  const output = args.indexOf('--out');
+  let out;
+  if (output >= 0) {
+    requireThat(output === args.length - 2 && filled(args[output+1]), 'Expected --out deck.pptx at end');
+    out = args[output+1];
+    args = args.slice(0,output);
+    requireThat(/\.pptx$/i.test(out), 'Output must be a PPTX');
+  }
+  requireThat([2,3].includes(args.length), 'Usage: node narrative.js spec.json brief.json [previous.json] [--out deck.pptx]');
+  const [specPath,briefPath,previousPath] = args;
+  const spec = read(specPath);
+  const result = review(spec, read(briefPath), previousPath ? read(previousPath) : undefined);
+  if (out && result.status === 'CHECKED') {
+    const path = require('node:path');
+    const {buildDeck} = require('../renderer');
+    await buildDeck(spec,out,{specPath,specDir:path.dirname(path.resolve(specPath)),inputPaths:args});
+    result.output = out;
+  }
+  return result;
+}
+if (require.main === module) {
+  runBrief(process.argv.slice(2)).then(result => {
+    console.log(JSON.stringify(result,null,2));
+    process.exitCode = result.status === 'FAIL' ? 2 : result.status === 'REVIEW' ? 1 : 0;
+  }).catch(error => {
+    console.error(JSON.stringify({status:'FAIL',errors:[error.message]}));
+    process.exitCode = 2;
+  });
+}
+module.exports.review = review;
+module.exports.runBrief = runBrief;

@@ -29,7 +29,7 @@ from pathlib import Path
 
 SCHEMA_VERSION = 1
 CHECK_NAME = 'GOUJIAN_PDF_STRUCTURAL_CHECK'
-CHECKER_VERSION = '1.0.0'
+CHECKER_VERSION = '1.0.1'
 ROOT = Path(__file__).resolve().parents[1]
 
 ACTION_SUBTYPES = frozenset({
@@ -119,7 +119,9 @@ def load_policy(policy_path):
             'rule_id binding is not PDF_STRUCTURAL_THREAT')
     require(binding.get('severity') == 'HIGH', 'INVALID_POLICY',
             'severity binding is not HIGH')
-    require(binding.get('metadata_detected_keywords') == {'/OpenAction': 1},
+    keywords = binding.get('metadata_detected_keywords')
+    require(isinstance(keywords, dict) and set(keywords) == {'/OpenAction'}
+            and type(keywords['/OpenAction']) is int and keywords['/OpenAction'] == 1,
             'INVALID_POLICY', 'metadata keyword binding is not {"/OpenAction": 1}')
     checker = policy.get('checker')
     require(isinstance(checker, dict), 'INVALID_POLICY', 'checker section is missing')
@@ -141,7 +143,7 @@ def load_policy(policy_path):
     semantics = policy.get('semantics')
     require(isinstance(semantics, dict), 'INVALID_POLICY', 'semantics are missing')
     for key in ('max_pdf_bytes', 'max_objects', 'max_depth'):
-        require(isinstance(semantics.get(key), int) and semantics[key] > 0,
+        require(type(semantics.get(key)) is int and semantics[key] > 0,
                 'INVALID_POLICY', f'invalid semantic limit: {key}')
     return policy, actual_checker_sha
 

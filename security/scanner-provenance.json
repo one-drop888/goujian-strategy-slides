@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "candidate_note": "Updated filelock, opentelemetry-api and pypdf from PyPI wheel metadata. Original verification date applies to unchanged pins only. Require fresh independent verification.",
   "verified_at_utc": "2026-10-28T23:28:49Z",
   "scanner": {
     "name": "cisco-ai-skill-scanner",
@@ -16,7 +17,7 @@
     "platform": "Linux x86_64 (manylinux)",
     "package": "cisco-ai-skill-scanner==2.3.1"
   },
-  "lock_sha256": "ed1f8699c3b7b53e7d109fd1a3e2832a37977fae5d0da6dd01a2c57edc1dff7a",
+  "lock_sha256": "db4e187b883b7fa1e23dfa1528eb2b642ad008f14220367f65e389a5e8e181db",
   "packages": [
     {
       "name": "aiohappyeyeballs",
@@ -181,10 +182,10 @@
     },
     {
       "name": "filelock",
-      "version": "4.2.1",
-      "wheel": "filelock-4.2.1-py3-none-any.whl",
-      "sha256": "7be2662e9e826b9bba28afc0f843a123280d799a2ea44bb5d35ccec67905ae44",
-      "official_pypi_metadata": "https://pypi.org/pypi/filelock/4.2.1/json"
+      "version": "4.7.0",
+      "wheel": "filelock-4.7.0-py3-none-any.whl",
+      "sha256": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b",
+      "official_pypi_metadata": "https://pypi.org/pypi/filelock/4.7.0/json"
     },
     {
       "name": "flatbuffers",
@@ -419,10 +420,10 @@
     },
     {
       "name": "opentelemetry-api",
-      "version": "1.45.1",
-      "wheel": "opentelemetry_api-1.45.1-py3-none-any.whl",
-      "sha256": "b31553efa588ae44bc306f863c785c5333a9ecc091248c6ee68b4b6c87fdedfb",
-      "official_pypi_metadata": "https://pypi.org/pypi/opentelemetry-api/1.45.1/json"
+      "version": "1.46.2",
+      "wheel": "opentelemetry_api-1.46.2-py3-none-any.whl",
+      "sha256": "fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e",
+      "official_pypi_metadata": "https://pypi.org/pypi/opentelemetry-api/1.46.2/json"
     },
     {
       "name": "packaging",
@@ -723,17 +724,17 @@
   "separate_tools": [
     {
       "name": "pypdf",
-      "version": "6.21.3",
-      "wheel": "pypdf-6.21.3-py3-none-any.whl",
-      "sha256": "c8ca4d9a360dbd5d4b9bb7a8389e2a9ae6a106bee722b496f918040ba2daa17e",
+      "version": "7.4.2",
+      "wheel": "pypdf-7.4.2-py3-none-any.whl",
+      "sha256": "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7",
       "license": "BSD-3-Clause",
-      "requires_python": ">=3.9",
-      "official_pypi_metadata": "https://pypi.org/pypi/pypdf/6.21.3/json",
+      "requires_python": ">=3.10",
+      "official_pypi_metadata": "https://pypi.org/pypi/pypdf/7.4.2/json",
       "requirements": "security/pdf-parser-requirements.txt",
-      "requirements_sha256": "fe4f31d49d2e30bea846fef6fe3b83c0a0edfca6315c0fea2d07c000d81783ec",
+      "requirements_sha256": "89542e0fceb7a2528b9d8892e4e57a55c5c93f39708ba38f41e77f7cf3ca421d",
       "purpose": "Strict structural parsing for the PDF review checker and the release publisher verifier",
       "scope": "SEPARATE_TOOL_DEPENDENCY_NOT_PART_OF_THE_100_PACKAGE_SDK_LOCK_NOT_IN_RUNTIME"
     }
   ],
-  "scope": "Development/release scanner tooling only: 100 hash-locked Cisco skill-scanner SDK packages plus one separately hash-locked PDF parser (pypdf 6.21.3). No scanner wheels, third-party implementation or environment, and no PDF parser wheel are redistributed inside Goujian archives or used by the runtime."
+  "scope": "Development/release scanner tooling only: 100 hash-locked Cisco skill-scanner SDK packages plus one separately hash-locked PDF parser (pypdf 7.4.2). No scanner wheels, third-party implementation or environment, and no PDF parser wheel are redistributed inside Goujian archives or used by the runtime."
 }

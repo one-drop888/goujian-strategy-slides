@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version (must be 1.3.2)"
+        description: "Release version (must be 2.0.0)"
         required: true
         type: string
       expected_sha:
@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: "1.3.2"
+      VERSION: "2.0.0"
       EXPECTED_SHA: ${{ inputs.expected_sha }}
       V13_BASELINE_COMMIT: f592ff82b2399fb3e08f3d9128f92a1d82039065
       V13_BASELINE_TAG_OBJECT: 5af41b05281c043dded880fc2ffe19ddb69f667c
@@ -43,14 +43,14 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          test "$VERSION" = "1.3.2"
+          test "$VERSION" = "2.0.0"
           printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.EXPECTED_SHA }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify approved commit, remote main and V1.3.2 metadata
+      - name: Verify approved commit, remote main and V2.0.0 metadata
         env:
           VERSION: ${{ inputs.version }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
@@ -63,7 +63,7 @@ jobs:
           test "$(node -p "require('./package-lock.json').packages[''].version")" = "$VERSION"
           test "$(node -p "require('./distribution/runtime-package.json').version")" = "$VERSION"
           test "$(node -p "require('./distribution/runtime-manifest.json').schema_version")" = "$VERSION"
-          grep -q 'version: "1.3.2"' SKILL.md
+          grep -q 'version: "2.0.0"' SKILL.md
       - name: Fetch and verify the immutable V1.3.0, V1.3.1 and V1.2.1 baselines
         run: |
           set -euo pipefail
@@ -74,6 +74,9 @@ jobs:
           test "$(git rev-parse refs/tags/v1.3.0)" = "$V13_BASELINE_TAG_OBJECT"
           test "$(git rev-parse 'v1.3.0^{commit}')" = "$V13_BASELINE_COMMIT"
           test "$(git rev-parse refs/tags/v1.3.1)" = "$V131_BASELINE_TAG_OBJECT"
+          test "$(git cat-file -t refs/tags/v1.3.2)" = tag
+          test "$(git rev-parse refs/tags/v1.3.2)" = "9fe6f0953c8ccb6efdf8e5d58e930851320486b6"
+          test "$(git rev-parse 'v1.3.2^{commit}')" = "6430aa5dea5823e6fc8f5cf8485deb66158df89d"
           test "$(git rev-parse 'v1.3.1^{commit}')" = "$V131_BASELINE_COMMIT"
           test "$(git rev-parse refs/tags/v1.2.1)" = "$V12_BASELINE_TAG_OBJECT"
           test "$(git rev-parse 'v1.2.1^{commit}')" = "$V12_BASELINE_COMMIT"
@@ -134,31 +137,31 @@ jobs:
       - name: Install declared Linux render prerequisites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick
+          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
       - name: Clean install, test, build, benchmark, doctor and QA
         run: |
           set -euo pipefail
           mkdir -p out dist
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           npm test
           npm run validate:example
           npm run build:example
           npm run benchmark -- --render
           npm run --silent doctor -- --json > out/release-doctor.json
           npm run qa:example
-      - name: V1.3.2 showcase, relationships and exact V1.2.1 before/after
+      - name: V2.0.0 showcase, relationships and exact V1.2.1 before/after
         run: |
           set -euo pipefail
           node scripts/build_showcase.js --no-previews --baseline-root "$V12_BASELINE_ROOT" | tee out/v13-release-showcase-summary.json
           node - <<'JS'
           const fs = require('fs');
           const manifest = JSON.parse(fs.readFileSync('out/v1.3-showcase/showcase.manifest.json', 'utf8'));
-          if (manifest.version !== '1.3.2') throw new Error('showcase version is not 1.3.2');
+          if (manifest.version !== '2.0.0') throw new Error('showcase version is not 2.0.0');
           if (manifest.baseline?.version !== '1.2.1') throw new Error('baseline version is not 1.2.1');
           if (manifest.baseline?.declared_commit !== process.env.V12_BASELINE_COMMIT) throw new Error('V1.2.1 baseline commit does not match the immutable tag');
           if (!manifest.baseline?.immutable) throw new Error('V1.2.1 baseline source changed during the run');
-          if (!(manifest.matrix.status === 'PASS' && manifest.gallery.status === 'PASS' && manifest.ledger.status === 'PASS')) throw new Error('a V1.3.2 suite is not PASS');
+          if (!(manifest.matrix.status === 'PASS' && manifest.gallery.status === 'PASS' && manifest.ledger.status === 'PASS')) throw new Error('a V2.0.0 suite is not PASS');
           if (manifest.matrix?.fixture_counts?.cells !== 96 || manifest.matrix?.fixture_counts?.accepted !== 72 || manifest.matrix?.fixture_counts?.rejected !== 24) throw new Error('the native chart matrix no longer reports 96/72/24 outcomes');
           if (!manifest.scenarios.length || !manifest.scenarios.every(item =>
             item.status === 'PASS' && ['PASS', 'PASS_WITH_NOTES'].includes(item.comparison.status) && item.comparison.same_raw_bytes === true)) {
@@ -194,20 +197,21 @@ jobs:
           if (!(v131.matrix.status === 'PASS' && v131.gallery.status === 'PASS' && v131.ledger.status === 'PASS')) throw new Error('a V1.3.1 baseline suite is not PASS');
           if (v131.matrix?.fixture_counts?.cells !== 96 || v131.matrix?.fixture_counts?.accepted !== 72 || v131.matrix?.fixture_counts?.rejected !== 24) throw new Error('the V1.3.1 matrix no longer reports 96/72/24 outcomes');
           JS
-          for release in v1.3.0 v1.3.1; do
+          for release in v1.3.0 v1.3.1 v1.3.2; do
             curl --fail --location --proto "=https" --tlsv1.2 \
               "https://github.com/one-drop888/goujian-strategy-slides/releases/download/$release/goujian-strategy-slides-$release.zip" \
               --output "$RUNNER_TEMP/goujian-$release-installer.zip"
           done
           printf '7df25c241d74c3bb34fc5569e021320fec675bded72c1e44d439a6f8485ad519  %s\n' "$RUNNER_TEMP/goujian-v1.3.0-installer.zip" | sha256sum --check -
           printf '7ee0d15488368a876ac2624546f72a13de8bdf01f322ed1055bb8c099d67b3dd  %s\n' "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" | sha256sum --check -
+          printf '3199c61ad77290062ebc5ae65ae1cc008352ce8d7650bed0b2dbe86638de4216  %s\n' "$RUNNER_TEMP/goujian-v1.3.2-installer.zip" | sha256sum --check -
           python3 scripts/capability_parity.py "$V13_BASELINE_ROOT" "$V131_BASELINE_ROOT" \
             --baseline-zip "$RUNNER_TEMP/goujian-v1.3.0-installer.zip" \
             --contract CAPABILITY_PARITY_V1_3_0_TO_V1_3_1 \
             --json out/release-capability-parity-v130-v131.json
           python3 scripts/capability_parity.py "$V131_BASELINE_ROOT" "$GITHUB_WORKSPACE" \
             --baseline-zip "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" \
-            --contract CAPABILITY_PARITY_V1_3_1_TO_V1_3_2 \
+            --contract CAPABILITY_PARITY_V1_3_1_TO_V2_0_0 \
             --json out/release-capability-parity.json
           python3 - <<'PY'
           import json
@@ -216,7 +220,7 @@ jobs:
               ('out/release-capability-parity-v130-v131.json',
                'CAPABILITY_PARITY_V1_3_0_TO_V1_3_1', '1.3.0', '1.3.1'),
               ('out/release-capability-parity.json',
-               'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2', '1.3.1', '1.3.2'),
+               'CAPABILITY_PARITY_V1_3_1_TO_V2_0_0', '1.3.1', '2.0.0'),
           )
           for path, contract, baseline, candidate in checks:
               result = json.loads(Path(path).read_text(encoding='utf-8'))
@@ -226,7 +230,7 @@ jobs:
               assert result['candidate']['version'] == candidate, (path, result['candidate']['version'])
               assert result['visual_review'] == 'NOT_RUN', path
               assert result['company_platform_security'] == 'NOT_VERIFIED', path
-          print('PASS: V1.3.0 -> V1.3.1 and V1.3.1 -> V1.3.2 capability parity; visual review remains NOT_RUN')
+          print('PASS: V1.3.0 -> V1.3.1 and V1.3.1 -> V2.0.0 capability parity; visual review remains NOT_RUN')
           PY
       - name: Keep tracked source clean before packaging or tagging
         run: |
@@ -272,9 +276,9 @@ jobs:
                           expected = git_bytes(relative)
                       assert archive.read(name) == expected, f'{relative} differs from the approved commit'
                   return len(names)
-          runtime = Path('dist/goujian-strategy-slides-v1.3.2.zip')
-          source = Path('dist/goujian-strategy-slides-v1.3.2-source.zip')
-          showcase = Path('dist/goujian-strategy-slides-v1.3.2-showcase.zip')
+          runtime = Path('dist/goujian-strategy-slides-v2.0.0.zip')
+          source = Path('dist/goujian-strategy-slides-v2.0.0-source.zip')
+          showcase = Path('dist/goujian-strategy-slides-v2.0.0-showcase.zip')
           runtime_count = verify(runtime, True)
           source_count = verify(source, False)
           showcase_count = verify(showcase, True, generated_prefix='out/v1.3-showcase/')
@@ -297,9 +301,9 @@ jobs:
           import hashlib, json
           from pathlib import Path
           pairs = [
-              ('dist/goujian-strategy-slides-v1.3.2.zip', 'out/release-rebuild-runtime.zip'),
-              ('dist/goujian-strategy-slides-v1.3.2-source.zip', 'out/release-rebuild-source.zip'),
-              ('dist/goujian-strategy-slides-v1.3.2-showcase.zip', 'out/release-rebuild-showcase.zip'),
+              ('dist/goujian-strategy-slides-v2.0.0.zip', 'out/release-rebuild-runtime.zip'),
+              ('dist/goujian-strategy-slides-v2.0.0-source.zip', 'out/release-rebuild-source.zip'),
+              ('dist/goujian-strategy-slides-v2.0.0-showcase.zip', 'out/release-rebuild-showcase.zip'),
           ]
           for first, second in pairs:
               left = hashlib.sha256(Path(first).read_bytes()).hexdigest()
@@ -353,7 +357,7 @@ jobs:
           test -f "$source_root/.github/workflows/release.yml"
           cd "$source_root"
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           set +e
           npm test 2>&1 | tee "$RUNNER_TEMP/source-archive-test.log"
           npm_test_status=("${PIPESTATUS[@]}")
@@ -568,13 +572,13 @@ jobs:
           assert 'presence/version only' in data['note'], data['note']
           print('PASS: Doctor reports the isolated secure tier and locked dependencies; VISUAL_QA=NOT_RUN')
           PY
-      - name: Accept the installed candidate runtime against the locked v1.3.1 runtime
+      - name: Accept the installed candidate runtime against the locked v1.3.2 runtime
         run: |
           set -euo pipefail
           candidate_root="$RUNTIME_INSTALL_ROOT/goujian-strategy-slides"
-          baseline_parent="$RUNNER_TEMP/v1.3.1-runtime-acceptance"
+          baseline_parent="$RUNNER_TEMP/v1.3.2-runtime-acceptance"
           rm -rf "$baseline_parent"
-          python3 - "$baseline_parent" "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" <<'PY'
+          python3 - "$baseline_parent" "$RUNNER_TEMP/goujian-v1.3.2-installer.zip" <<'PY'
           import stat
           import sys
           import zipfile
@@ -598,7 +602,7 @@ jobs:
                   assert not relative.startswith(('node_modules/', '.venv/', 'out/', 'dist/')), f'install-state member: {name}'
               target.mkdir(parents=True)
               source.extractall(target)
-          print(f'PASS: extracted the locked v1.3.1 baseline ({len(names)} members) without install state or symlinks')
+          print(f'PASS: extracted the locked v1.3.2 baseline ({len(names)} members) without install state or symlinks')
           PY
           baseline_root="$baseline_parent/goujian-strategy-slides"
           empty_npmrc="$RUNNER_TEMP/goujian-empty-npmrc"
@@ -612,7 +616,7 @@ jobs:
           "$candidate_root/.venv/bin/python" scripts/runtime_acceptance.py \
             --source-root "$GITHUB_WORKSPACE" \
             --runtime-root "$candidate_root" \
-            --baseline-zip "$RUNNER_TEMP/goujian-v1.3.1-installer.zip" \
+            --baseline-zip "$RUNNER_TEMP/goujian-v1.3.2-installer.zip" \
             --baseline-root "$baseline_root" \
             --node-modules "$GITHUB_WORKSPACE/node_modules" \
             --artifact-dir "$GITHUB_WORKSPACE/out/release-runtime-acceptance-artifacts-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
@@ -660,9 +664,9 @@ jobs:
           result = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
           version = sys.argv[2]
           assert result['status'] == 'PASS', result['failures']
-          assert result['capability_parity'] == 'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2'
+          assert result['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
           assert result['contract']['candidate_version'] == version, result['contract']
-          assert result['contract']['baseline_version'] == '1.3.1', result['contract']
+          assert result['contract']['baseline_version'] == '1.3.2', result['contract']
           execution = result['execution']
           assert execution['installed_runtime_cli'] is True
           assert execution['imports_installed_code'] is False
@@ -730,7 +734,7 @@ jobs:
           assert result['artifacts']['manifest_count'] > 0
           assert result['visual_qa'] == 'NOT_RUN', result['visual_qa']
           assert result['company_platform_security'] == 'NOT_VERIFIED'
-          print('PASS: the installed candidate runtime matched the locked v1.3.1 runtime '
+          print('PASS: the installed candidate runtime matched the locked v1.3.2 runtime '
                 'across the full case matrix, analytics, reasoning and relationship coverage')
           PY
       - name: Run installed-runtime smoke, documented tasks and all recipes
@@ -1007,11 +1011,11 @@ jobs:
           assert clean_install['visual_qa'] == 'NOT_RUN', clean_install['visual_qa']
           assert clean_install['company_platform_security'] == 'NOT_VERIFIED'
           assert runtime_acceptance['status'] == 'PASS', runtime_acceptance['failures']
-          assert runtime_acceptance['capability_parity'] == 'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2'
+          assert runtime_acceptance['capability_parity'] == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
           assert runtime_acceptance['contract']['candidate_version'] == version
-          assert runtime_acceptance['contract']['baseline_version'] == '1.3.1'
+          assert runtime_acceptance['contract']['baseline_version'] == '1.3.2'
           assert runtime_acceptance['contract']['locked_baseline_zip_sha256'] == \
-              '7ee0d15488368a876ac2624546f72a13de8bdf01f322ed1055bb8c099d67b3dd'
+              '3199c61ad77290062ebc5ae65ae1cc008352ce8d7650bed0b2dbe86638de4216'
           assert runtime_acceptance['installed_runtime']['candidate']['evidence']['version'] == version
           expected_comparisons = {
               'q4-generated', 'executive-review',
@@ -1083,6 +1087,11 @@ jobs:
                       'tag_object': os.environ['V13_BASELINE_TAG_OBJECT'],
                       'commit': os.environ['V13_BASELINE_COMMIT'],
                       'purpose': 'immutable first capability parity baseline freshly extracted from the tag',
+                  },
+                  'v1.3.2': {
+                      'tag_object': '9fe6f0953c8ccb6efdf8e5d58e930851320486b6',
+                      'commit': '6430aa5dea5823e6fc8f5cf8485deb66158df89d',
+                      'purpose': 'locked published runtime baseline for installed acceptance',
                   },
                   'v1.3.1': {
                       'tag_object': os.environ['V131_BASELINE_TAG_OBJECT'],
@@ -1180,7 +1189,7 @@ jobs:
               'acceptance_reports': ['release-source-archive-acceptance.json',
                                      'release-runtime-acceptance.json'],
               'published': False,
-              'note': 'External release evidence. No release manifest or self-referential hash is embedded inside any ZIP. The extracted source archive passed the full original suite, the runtime clean install ran before tag creation, and the installed runtime matched the locked v1.3.1 runtime on the same host across the 96-cell native matrix (72 accepted, 24 named semantic rejections), multimodal, analytics, reasoning and relationship cases. Evidence artifacts are retained for review. Company-platform security remains NOT_VERIFIED.',
+              'note': 'External release evidence. No release manifest or self-referential hash is embedded inside any ZIP. The extracted source archive passed the full original suite, the runtime clean install ran before tag creation, and the installed runtime matched the locked v1.3.2 runtime on the same host across the 96-cell native matrix (72 accepted, 24 named semantic rejections), multimodal, analytics, reasoning and relationship cases. Evidence artifacts are retained for review. Company-platform security remains NOT_VERIFIED.',
           }
           (dist / 'release-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
           print('PASS: external release manifest records all three ZIP hashes, preflights, parity, immutable baselines and the pre-tag clean-install receipt')
@@ -1219,7 +1228,7 @@ jobs:
             --index-url https://pypi.org/simple \
             -r security/pdf-parser-requirements.txt
           "$scanner_root/bin/skill-scanner" --version
-          "$scanner_root/bin/python" -c "import pypdf; assert pypdf.__version__ == '6.21.3', pypdf.__version__"
+          "$scanner_root/bin/python" -c "import pypdf; assert pypdf.__version__ == '7.4.2', pypdf.__version__"
           "$scanner_root/bin/python" -m pip check
           echo "SCANNER_BIN=$scanner_root/bin/skill-scanner" >> "$GITHUB_ENV"
           echo "SCANNER_PYTHON=$scanner_root/bin/python" >> "$GITHUB_ENV"
@@ -1452,7 +1461,7 @@ jobs:
     permissions:
       contents: write
     env:
-      VERSION: "1.3.2"
+      VERSION: "2.0.0"
       EXPECTED_SHA: ${{ inputs.expected_sha }}
       V13_BASELINE_COMMIT: f592ff82b2399fb3e08f3d9128f92a1d82039065
       V13_BASELINE_TAG_OBJECT: 5af41b05281c043dded880fc2ffe19ddb69f667c
@@ -1467,7 +1476,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          test "$VERSION" = "1.3.2"
+          test "$VERSION" = "2.0.0"
           printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -1477,7 +1486,7 @@ jobs:
       - name: Install declared Linux render prerequisites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick
+          sudo apt-get install -y fontconfig fonts-noto-core fonts-noto-cjk libreoffice-impress poppler-utils imagemagick build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype6-dev libwebp-dev libtiff-dev liblcms2-dev libraqm-dev libopenjp2-7-dev libpng-dev
       - name: Verify render executables are available before publishing
         run: |
           set -euo pipefail
@@ -1508,7 +1517,7 @@ jobs:
             --require-hashes --only-binary=:all: \
             --index-url https://pypi.org/simple \
             -r security/pdf-parser-requirements.txt
-          "$verifier_root/bin/python" -c "import pypdf; assert pypdf.__version__ == '6.21.3', pypdf.__version__"
+          "$verifier_root/bin/python" -c "import pypdf; assert pypdf.__version__ == '7.4.2', pypdf.__version__"
           echo "PDF_VERIFIER_PYTHON=$verifier_root/bin/python" >> "$GITHUB_ENV"
       - name: Re-verify approvals, hashes, receipts and same-run binding before any mutation
         env:
@@ -1522,7 +1531,7 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$EXPECTED_SHA"
           test "$(node -p "require('./package.json').version")" = "$VERSION"
           test "$(node -p "require('./distribution/runtime-package.json').version")" = "$VERSION"
-          grep -q 'version: "1.3.2"' SKILL.md
+          grep -q 'version: "2.0.0"' SKILL.md
           python3 - "$VERSION" "$EXPECTED_SHA" "$RUN_ID" "$RUN_ATTEMPT" <<'PY'
           import hashlib, json, os, sys
           from pathlib import Path
@@ -1547,7 +1556,7 @@ jobs:
               path = Path('dist') / report
               assert path.is_file(), path
               assert hashlib.sha256(path.read_bytes()).hexdigest() == section['report_sha256'], label
-          assert runtime_acceptance.get('contract') == 'CAPABILITY_PARITY_V1_3_1_TO_V1_3_2'
+          assert runtime_acceptance.get('contract') == 'CAPABILITY_PARITY_V1_3_2_TO_V2_0_0'
           assert runtime_acceptance.get('coverage', {}).get('status') == 'PASS', runtime_acceptance
           assert runtime_acceptance['coverage']['matrix_cells'] == 96, runtime_acceptance
           assert runtime_acceptance['coverage']['matrix_accepted'] == 72, runtime_acceptance
@@ -1675,7 +1684,7 @@ jobs:
           PY
           gh release create "v$VERSION" --verify-tag \
             --title "Goujian Strategy Slides v$VERSION" \
-            --notes-file ../docs/V1_3_2_RELEASE_NOTES.md \
+            --notes-file ../docs/V2_0_0_RELEASE_NOTES.md \
             "goujian-strategy-slides-v$VERSION.zip" \
             "goujian-strategy-slides-v$VERSION-source.zip" \
             "goujian-strategy-slides-v$VERSION-showcase.zip" \
@@ -1701,7 +1710,7 @@ jobs:
             }
           done
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           npm test
           npm run validate:example
           npm run build:example
@@ -1722,7 +1731,7 @@ jobs:
           PY
           cd "$RUNNER_TEMP/runtime-install/goujian-strategy-slides"
           npm ci
-          python3 -m pip install -r requirements-render.txt
+          python3 core/qa/secure_deps.py install requirements-render.txt
           npm test
           npm run validate:all
           released_zip="$RUNNER_TEMP/goujian-remote-verify/dist/goujian-strategy-slides-v$VERSION.zip"

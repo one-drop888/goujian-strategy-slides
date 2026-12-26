@@ -29,9 +29,9 @@ def _python_version(probe=None):
 def _pillow_version(probe=None):
     if probe is not None and hasattr(probe,'pillow_version'):
         try:value=probe.pillow_version()
-        except Exception:return None
-        return value[0] if isinstance(value,tuple) else value
-    return secure_deps.pillow_version()[0]
+        except Exception:return (None, "probe failed")
+        return value if isinstance(value,tuple) else (value, "source provenance not supplied")
+    return secure_deps.pillow_version()
 
 def detect(probe=None,python_ready=None,secure_status=None):
     which=probe.which if probe is not None else shutil.which
@@ -42,7 +42,8 @@ def detect(probe=None,python_ready=None,secure_status=None):
     python=_python_version(probe)
     python_ok=python>=(3,9) if python_ready is None else bool(python_ready)
     spec_ok=js_ready(probe)
-    secure=secure_status or secure_deps.secure_image_status(python=python,pillow=_pillow_version(probe))
+    pillow, error = _pillow_version(probe)
+    secure=secure_status or secure_deps.secure_image_status(python=python,pillow=pillow,provenance=error is None)
     render_tools=bool((tools['libreoffice'] or tools['soffice']) and tools['pdftoppm'])
     native=bool(python_ok and render_tools and secure['status']=='AVAILABLE')
     levels={'0_spec':'AVAILABLE' if spec_ok and python_ok else 'UNAVAILABLE',
@@ -67,7 +68,7 @@ def detect(probe=None,python_ready=None,secure_status=None):
         'STRUCTURAL_QA':{'status':'AVAILABLE' if python_ok else 'UNAVAILABLE','note':'Geometry, spatial and text-fit checks use Python stdlib; font inventory is UNAVAILABLE without fc-list.'},
         'PPTX_INSPECTION':{'status':'AVAILABLE' if python_ok else 'UNAVAILABLE','note':'ZIP/XML inspection requires only Python stdlib.'},
         'SECURE_IMAGE_RENDER':{'status':secure['status'],'note':secure['reason']+'; untrusted image processing and full render require this tier.',
-                               'recovery':None if secure['status']=='AVAILABLE' else f'Use Python >= {secure["min_python"]} and install requirements-render.txt (Pillow {secure["min_pillow"]}).'},
+                               'recovery':None if secure['status']=='AVAILABLE' else f'Use Python >= {secure["min_python"]} and run the source-bound installer (Pillow {secure["min_pillow"]}).'},
         'NATIVE_RENDER':{'status':'AVAILABLE' if native else 'UNAVAILABLE','note':render_note,
                          'recovery':None if native else 'Run npm run bootstrap under Python >= 3.11, then install LibreOffice plus Poppler.'},
         'VISUAL_REVIEW':{'status':'REQUIRES_REVIEWER','note':'Never set to PASS automatically; requires a hash-bound reviewer record.'},

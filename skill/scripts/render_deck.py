@@ -20,7 +20,7 @@ def render(pptx,outdir,dpi=140):
         secure_deps.require_secure_image_stack('native render/montage')
         from PIL import Image, ImageDraw
     except ImportError:
-        return {'status':'UNAVAILABLE','reason':'Pillow is required: pip install -r requirements-render.txt in a Python >= 3.11 environment','pages':[]}
+        return {'status':'UNAVAILABLE','reason':'Source-bound Pillow is required: run the documented source installer in Python >= 3.11','pages':[]}
     except Exception as error:
         return {'status':'UNAVAILABLE','reason':str(error),'pages':[]}
     try:

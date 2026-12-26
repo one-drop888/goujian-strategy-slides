@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acceptance for an installed candidate runtime against the locked v1.3.1 runtime.
+"""Acceptance for an installed candidate runtime against the locked v1.3.2 runtime.
 
 This is a Source-only harness. The Source tree supplies JSON Spec, plan and
 data files as ordinary input. The harness then executes each installed
@@ -10,8 +10,8 @@ self-contained. Native PPTX parts, scene JSON, QA JSON, rendered pixels,
 reasoning reports and analytics data are compared with the existing
 capability_parity functions.
 
-The baseline must be the locked v1.3.1 Runtime ZIP. Versions and the baseline
-SHA256 are fixed by CAPABILITY_PARITY_V1_3_1_TO_V1_3_2; callers cannot supply
+The baseline must be the locked v1.3.2 Runtime ZIP. Versions and the baseline
+SHA256 are fixed by CAPABILITY_PARITY_V1_3_2_TO_V2_0_0; callers cannot supply
 alternative versions or hashes.
 
 All Spec/PPTX/scene/QA/log/render/Montage evidence is retained under an
@@ -41,7 +41,7 @@ if str(ROOT) not in sys.path:
 
 from scripts import capability_parity as parity  # noqa: E402
 
-CONTRACT_NAME = parity.CAPABILITY_PARITY_V1_3_1_TO_V1_3_2
+CONTRACT_NAME = parity.CAPABILITY_PARITY_V1_3_2_TO_V2_0_0
 CONTRACT = parity.CONTRACTS[CONTRACT_NAME]
 SOURCE_ONLY_MEMBERS = (
     'scripts/package_runtime.py',
@@ -337,7 +337,7 @@ def baseline_runtime_evidence(zip_path, root, contract):
     evidence = parity.baseline_archive_evidence(
         zip_path, root, locked_sha256=contract['locked_baseline_zip_sha256'])
     if evidence.get('status') != 'PASS':
-        failures.append('locked v1.3.1 baseline archive/tree identity failed')
+        failures.append('locked v1.3.2 baseline archive/tree identity failed')
     if not evidence.get('locked_zip_verified'):
         return {'status': 'FAIL', 'failures': failures, 'version': None,
                 'archive': evidence, 'symlinks': []}
@@ -1529,7 +1529,7 @@ def compare_runs(name, baseline_run, candidate_run, baseline_root, candidate_roo
             paired_pptx=(base['pptx'], cand['pptx']))
     if both('qa_json', 'file'):
         comparisons['qa_json'] = parity.compare_json_files(
-            base['qa_json'], cand['qa_json'], roots)
+            base['qa_json'], cand['qa_json'], roots, v2_qa=True)
     if both('qa_semantic_json', 'file'):
         comparisons['qa_semantic_json'] = parity.compare_json_files(
             base['qa_semantic_json'], cand['qa_semantic_json'], roots)
@@ -1587,9 +1587,9 @@ def main(argv=None):
     parser.add_argument('--runtime-root', required=True,
                         help='installed candidate runtime directory (the skill root)')
     parser.add_argument('--baseline-zip', required=True,
-                        help='locked official v1.3.1 Runtime ZIP')
+                        help='locked official v1.3.2 Runtime ZIP')
     parser.add_argument('--baseline-root', required=True,
-                        help='extracted locked v1.3.1 Runtime root (the skill root)')
+                        help='extracted locked v1.3.2 Runtime root (the skill root)')
     parser.add_argument('--node-modules',
                         help='baseline/source dependency fallback when no local node_modules exists; '
                              'the candidate must always own its installed node_modules')
@@ -2044,7 +2044,7 @@ def main(argv=None):
     result = {
         'schema_version': contract['candidate_version'],
         'status': 'PASS' if not failures else 'FAIL',
-        'gate': 'installed_candidate_runtime_vs_locked_v1_3_1_runtime',
+        'gate': 'installed_candidate_runtime_vs_locked_v1_3_2_runtime',
         'capability_parity': CONTRACT_NAME,
         'contract': contract,
         'execution': {
@@ -2115,7 +2115,7 @@ def main(argv=None):
                  'Source-owned JSON inputs. The harness does not import developer or release '
                  'tools from installed roots and does not inject a developer code overlay. '
                  'Native PPTX, scene, QA JSON, reasoning, analytics data and same-host rendered '
-                 'pixels are compared to the locked v1.3.1 Runtime ZIP. This is not visual '
+                 'pixels are compared to the locked v1.3.2 Runtime ZIP. This is not visual '
                  'approval or enterprise-platform acceptance.'),
     }
     result['artifacts'] = {

@@ -1,5 +1,6 @@
-# Optional secure image/render tier.
-# Full raster preparation and native render/montage require Python >= 3.11.
-# The core spec/geometry/PPTX-inspection tier keeps working on Python >= 3.9
-# without Pillow. Never add an older vulnerable Pillow fallback for Python 3.9/3.10.
-Pillow==13.0.0; python_version >= "3.11"
+# Optional secure image/render tier for Python >= 3.11.
+# Install with: python3 core/qa/secure_deps.py install requirements-render.txt
+# Exact public source plus hash-locked build tools. Core-only Python 3.9/3.10 stays Pillow-free.
+Pillow @ https://codeload.github.com/python-pillow/Pillow/tar.gz/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08#sha256=df52016021bf423b62e56a09d5feb303d3ff429c320df4b2dbe7dff6bff25e05 ; python_version >= "3.11"
+setuptools==84.2.1; python_version >= "3.11" --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+pybind11==3.1.0; python_version >= "3.11" --hash=sha256:b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0

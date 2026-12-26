@@ -306,6 +306,22 @@
         "doughnut"
       ]
     },
+    "share_total": {"type":"integer","minimum":1,"maximum":9007199254740991},
+    "share_table": {
+      "type":"array","minItems":2,"maxItems":2,
+      "items":{"type":"string","minLength":1}
+    },
+    "row_variance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base","actual","change"],
+      "properties": {
+        "base":{"type":"integer","minimum":1},
+        "actual":{"type":"integer","minimum":1},
+        "change":{"type":"integer","minimum":1},
+        "review":{"type":"array","uniqueItems":true,"items":{"type":"integer","minimum":0}}
+      }
+    },
     "highlightIndex": {
       "type": "integer",
       "minimum": 0

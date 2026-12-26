@@ -6,7 +6,7 @@ Choose a visual because of the **claim to prove**, not because data happens to e
 |---|---|---|---|
 | Trend | line / area | trend / line | table of long time series |
 | Category difference | bar / column | bar / benchmark | pie for many categories |
-| Composition | stacked / waterfall | cost-structure / waterfall | many tiny slices |
+| Composition | column + share table for counts, signed table for changes | column / table | many tiny slices |
 | Conversion | funnel / staged bars | funnel / sales-funnel | decorative arrows |
 | Sequence | process | process / customer-journey | disconnected cards |
 | Time / implementation | timeline / roadmap | roadmap / milestone | prose chronology |
@@ -14,7 +14,7 @@ Choose a visual because of the **claim to prove**, not because data happens to e
 | Drivers / cause | tree | driver-tree / root-cause | flat bullets |
 | Status | KPI / scorecard | kpi-dashboard / scorecard | rainbow dashboards |
 | Before/after | side-by-side | before-after | separate unrelated pages |
-| Relationship / architecture | map / nodes | architecture / relationship-map | nested bullets |
+| Relationship / architecture | layer groups only, put explicit dependencies on a bounded roadmap | architecture / roadmap | nested bullets |
 | Exact lookup | table | table / feature-matrix | chart when exact lookup matters |
 | Voice of customer | quote + synthesis | evidence-quote | quote wall without frequency/context |
 

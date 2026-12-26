@@ -200,14 +200,14 @@ class PreflightTests(unittest.TestCase):
             names = set(package.namelist())
             manifest = json.loads(package.read(PREFIX + 'distribution/runtime-manifest.json'))
             runtime_package = json.loads(package.read(PREFIX + 'package.json'))
-        self.assertEqual(len(manifest['runtime_files']), 185)
-        self.assertEqual(len(names), 186)
+        self.assertEqual(len(manifest['runtime_files']), 188)
+        self.assertEqual(len(names), 189)
         for relative in ('scripts/security_preflight.py', 'scripts/package_runtime.py',
                          'skill/reasoning/fixtures/hostile-source/plan.json',
                          'skill/reasoning/fixtures/hostile-source/sources/hostile.md'):
             self.assertNotIn(relative, manifest['runtime_files'], relative)
             self.assertNotIn(PREFIX + relative, names, relative)
-        self.assertEqual(runtime_package['version'], '2.0.0')
+        self.assertEqual(runtime_package['version'], '2.1.0')
         for command in ('package', 'preflight'):
             self.assertNotIn(command, runtime_package['scripts'])
             self.assertIn(command, manifest['omitted_commands'])
@@ -283,7 +283,7 @@ class PreflightTests(unittest.TestCase):
             elif info.filename == PREFIX + 'package-lock.json':
                 data = lock(data)
             elif info.filename == PREFIX + 'SKILL.md':
-                data = data.replace(b'version: "2.0.0"', f'version: "{version}"'.encode('utf-8'))
+                data = data.replace(b'version: "2.1.0"', f'version: "{version}"'.encode('utf-8'))
             elif info.filename == PREFIX + 'distribution/runtime-manifest.json':
                 data = manifest(data)
             out.append((info, data))

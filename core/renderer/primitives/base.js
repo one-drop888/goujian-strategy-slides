@@ -11,8 +11,8 @@ function createPrimitives(pptx, style) {
       fontSize: F.bodySize, color: C.text, margin: 0, valign: 'mid',
       breakLine: false, ...options });
   }
-  function line(slide, x, y, w, color = C.line, size = 1) {
-    slide.addShape(pptx.ShapeType.line, { x, y, w, h: 0, line: { color, width: size },scene:{role:'rule'} });
+  function line(slide, x, y, w, color = C.line, size = 1, space) {
+    slide.addShape(pptx.ShapeType.line, { x, y, w, h: 0, line: { color, width: size },scene:{role:'rule',space} });
   }
   function base(slide, s) {
     slide.background = { color: style.background };

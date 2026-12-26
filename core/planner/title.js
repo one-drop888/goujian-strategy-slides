@@ -1,17 +1,22 @@
 const {execFileSync}=require('child_process');
 const path=require('path');
 const cache=new Map(),glyphs=new Map();
+// A missing secure image tier is stable within the rendering process. Avoid
+// spawning one failing interpreter per prefix while wrapping a paragraph.
+let coreOnly=false;
 function measure(text,font,size,bold=true) {
   const key=JSON.stringify([text,font,size,bold]);
   if(cache.has(key))return cache.get(key);
   let result;
   try {
+    if(coreOnly) throw Error('core-only measurement');
     const fontKey=JSON.stringify([font,size,bold]), known=glyphs.get(fontKey)||{};
     const missing=[...new Set([...text].filter(c=>known[c]===undefined))].join('');
-    if(missing)Object.assign(known,JSON.parse(execFileSync('python3',[path.join(__dirname,'../style/measure_text.py')],{input:JSON.stringify({text:missing,font,size,bold}),encoding:'utf8',stdio:['pipe','pipe','ignore'],timeout:5000})).advances);
+    if(missing)Object.assign(known,JSON.parse(execFileSync('python3',[path.join(__dirname,'../style/measure_text.py')],{input:JSON.stringify({text:missing,font,size,bold}),encoding:'utf8',stdio:['pipe','pipe','pipe'],timeout:5000})).advances);
     glyphs.set(fontKey,known);result={width:[...text].reduce((sum,c)=>sum+known[c],0),method:'pillow-glyph-advances-with-4pct-safety'};
   }
-  catch {
+  catch (error) {
+    if (String(error.stderr||'').includes('font glyph measurement requires the secure image tier')) coreOnly=true;
     // shortcut: conservative glyph classes when font measurement is unavailable; require render review.
     const width=[...text].reduce((sum,c)=>sum+(/\s/.test(c)?.34:/[ilI.,:;'!|]/.test(c)?.3:/[MW@#]/.test(c)?.95:/[^\x00-\xff]/.test(c)?1.05:.62),0)*size/72;
     result={width,method:'conservative-approximation'};

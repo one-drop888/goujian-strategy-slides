@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "distribution": "runtime",
   "selection_policy": "Explicit per-file runtime list derived from reachability (phase0-runtime-deps.json) plus V1.3.2 production helpers. No directory-name pruning; tests/ and development tooling stay outside except the operational validate:all validator. V1.3.2 moves release packaging/security-preflight tools and the hostile-source negative fixture to Source only; every product capability and production helper stays in the runtime.",
   "package_mapping": {
@@ -75,6 +75,7 @@
     "core/renderer/assets.js",
     "core/renderer/charts.js",
     "core/renderer/compositions/layout.js",
+    "core/renderer/editorial.js",
     "core/renderer/encoding.js",
     "core/renderer/index.js",
     "core/renderer/prepare_asset.py",
@@ -151,6 +152,7 @@
     "skill/examples/manifest.json",
     "skill/examples/marketing-campaign.json",
     "skill/examples/multimodal-integration.json",
+    "skill/examples/ocean-review.json",
     "skill/examples/product-launch.json",
     "skill/examples/project-performance-review.json",
     "skill/examples/project-update.json",
@@ -179,6 +181,7 @@
     "skill/profiles/luxury/profile.json",
     "skill/profiles/marketing/profile.json",
     "skill/profiles/minimal/profile.json",
+    "skill/profiles/ocean-review/profile.json",
     "skill/profiles/product-tech/profile.json",
     "skill/profiles/research/profile.json",
     "skill/profiles/sales/profile.json",

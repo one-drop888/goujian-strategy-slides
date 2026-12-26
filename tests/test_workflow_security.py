@@ -122,7 +122,7 @@ def _manifest_python_block(text):
 
 def _is_rehearsal_dist(candidate):
     return (candidate / 'release-runtime-acceptance.json').is_file() and \
-        (candidate / 'goujian-strategy-slides-v2.0.0.zip').is_file()
+        (candidate / 'goujian-strategy-slides-v2.1.0.zip').is_file()
 
 
 def _rehearsal_dist():
@@ -132,7 +132,7 @@ def _rehearsal_dist():
         if not _is_rehearsal_dist(candidate):
             raise AssertionError(
                 f'GOUJIAN_REHEARSAL_DIST={override!r} must contain '
-                'release-runtime-acceptance.json and the v2.0.0 runtime ZIP')
+                'release-runtime-acceptance.json and the v2.1.0 runtime ZIP')
         return candidate
     base = ROOT / 'out/enterprise-package-control'
     if base.is_dir():
@@ -278,26 +278,26 @@ class WorkflowStructureTests(unittest.TestCase):
         self.assertLess(verifier, secret_write)
         self.assertIn("python-version: '3.14'", publisher[:verifier])
 
-    def test_runtime_selection_counts_are_185_declared_and_186_members(self):
+    def test_runtime_selection_counts_are_188_declared_and_189_members(self):
         for path, text in ((CI, self.ci), (RELEASE, self.release)):
-            self.assertIn('len(files) == 185', text, path)
-            self.assertIn('assert len(names) == 186', text, path)
-            self.assertNotIn('189', text, path)
+            self.assertIn('len(files) == 188', text, path)
+            self.assertIn('assert len(names) == 189', text, path)
+            self.assertNotIn('len(files) == 189', text, path)
             self.assertNotIn('== 190', text, path)
-        self.assertIn("'archive_entries': 186", self.release)
+        self.assertIn("'archive_entries': 189", self.release)
         for relative in ('scripts/package_runtime.py', 'scripts/security_preflight.py',
                          'skill/reasoning/fixtures/hostile-source/plan.json',
                          'skill/reasoning/fixtures/hostile-source/sources/hostile.md'):
             self.assertIn(relative, self.release)
 
-    def test_candidate_version_and_release_notes_are_exactly_2_0_0(self):
-        self.assertEqual(self.release.count('VERSION: "2.0.0"'), 2)
-        self.assertEqual(self.release.count('test "$VERSION" = "2.0.0"'), 2)
-        self.assertEqual(self.release.count('version: "2.0.0"'), 2)
-        self.assertEqual(self.release.count("manifest.version !== '2.0.0'"), 1)
-        self.assertEqual(self.release.count('V2_0_0_RELEASE_NOTES.md'), 1)
+    def test_candidate_version_and_release_notes_are_exactly_2_1_0(self):
+        self.assertEqual(self.release.count('VERSION: "2.1.0"'), 2)
+        self.assertEqual(self.release.count('test "$VERSION" = "2.1.0"'), 2)
+        self.assertEqual(self.release.count('version: "2.1.0"'), 2)
+        self.assertEqual(self.release.count("manifest.version !== '2.1.0'"), 1)
+        self.assertEqual(self.release.count('V2_1_0_RELEASE_NOTES.md'), 1)
         self.assertNotIn('V1_3_1_RELEASE_NOTES.md', self.release)
-        self.assertIn("manifest.version !== '2.0.0'", self.ci)
+        self.assertIn("manifest.version !== '2.1.0'", self.ci)
 
     def test_frozen_v1_3_1_baseline_and_both_parity_contracts_are_wired(self):
         for text in (self.ci, self.release):
@@ -305,8 +305,8 @@ class WorkflowStructureTests(unittest.TestCase):
             self.assertIn('72df06c921a80bbe1128a0964f22e187811943c6', text)
             self.assertIn('7ee0d15488368a876ac2624546f72a13de8bdf01f322ed1055bb8c099d67b3dd', text)
             self.assertIn('CAPABILITY_PARITY_V1_3_0_TO_V1_3_1', text)
-            self.assertIn('CAPABILITY_PARITY_V1_3_1_TO_V2_0_0', text)
-            self.assertIn('CAPABILITY_PARITY_V1_3_2_TO_V2_0_0', text)
+            self.assertIn('CAPABILITY_PARITY_V1_3_1_TO_V2_1_0', text)
+            self.assertIn('CAPABILITY_PARITY_V1_3_2_TO_V2_1_0', text)
             self.assertIn('3199c61ad77290062ebc5ae65ae1cc008352ce8d7650bed0b2dbe86638de4216', text)
             self.assertIn('9fe6f0953c8ccb6efdf8e5d58e930851320486b6', text)
             self.assertIn('6430aa5dea5823e6fc8f5cf8485deb66158df89d', text)
@@ -315,7 +315,7 @@ class WorkflowStructureTests(unittest.TestCase):
         self.assertIn('releases/download/$release/goujian-strategy-slides-$release.zip', self.release)
         self.assertEqual(self.release.count('V131_BASELINE_COMMIT: 25f269f8db333e27f23915ecb472eed6cb2709c6'), 2)
         self.assertEqual(self.release.count('V131_BASELINE_TAG_OBJECT: 72df06c921a80bbe1128a0964f22e187811943c6'), 2)
-        self.assertIn('--contract CAPABILITY_PARITY_V1_3_1_TO_V2_0_0', self.release)
+        self.assertIn('--contract CAPABILITY_PARITY_V1_3_1_TO_V2_1_0', self.release)
         self.assertIn('--contract CAPABILITY_PARITY_V1_3_0_TO_V1_3_1', self.release)
         self.assertIn('V131_BASELINE_ROOT', self.release)
         self.assertIn('distribution/runtime-package.json" "$v131_parent/content/package.json"',
@@ -365,7 +365,7 @@ class WorkflowStructureTests(unittest.TestCase):
                           text, path)
             self.assertNotIn('# fail 0', text, path)
             self.assertIn('installed_runtime_execution', text, path)
-        self.assertIn("CAPABILITY_PARITY_V1_3_1_TO_V2_0_0'", self.ci)
+        self.assertIn("CAPABILITY_PARITY_V1_3_1_TO_V2_1_0'", self.ci)
         self.assertIn('release-runtime-acceptance.json release-source-archive-acceptance.json',
                       self.release)
         manifest = json.loads(
@@ -634,7 +634,7 @@ class SourceAcceptanceReceiptTests(unittest.TestCase):
         result = self._run_capture(runner_temp=self.tmp / 'missing' / 'nested')
         self.assertNotEqual(result.returncode, 0, 'a tee failure must reject the receipt')
 
-    def _receipt_fixture(self, version='2.0.0', missing=None):
+    def _receipt_fixture(self, version='2.1.0', missing=None):
         source_root = self.tmp / 'source-root'
         for relative in self.REQUIRED_SOURCE_FILES:
             if relative == missing:
@@ -652,7 +652,7 @@ class SourceAcceptanceReceiptTests(unittest.TestCase):
         return source_root, archive, log, receipt_path
 
     def _run_receipt(self, source_root, archive, log, receipt_path,
-                     version='2.0.0', npm_status='0', tee_status='0'):
+                     version='2.1.0', npm_status='0', tee_status='0'):
         script = self.tmp / 'receipt.py'
         script.write_text(self.receipt, encoding='utf-8')
         return subprocess.run(
@@ -668,7 +668,7 @@ class SourceAcceptanceReceiptTests(unittest.TestCase):
         receipt = json.loads(fixture[3].read_text(encoding='utf-8'))
         self.assertEqual(receipt['status'], 'PASS')
         self.assertEqual(receipt['test_exit_statuses'], {'npm': 0, 'tee': 0})
-        self.assertEqual(receipt['source_version'], '2.0.0')
+        self.assertEqual(receipt['source_version'], '2.1.0')
         self.assertTrue(receipt['required_source_files_present'])
         log_text = fixture[2].read_text(encoding='utf-8')
         self.assertEqual(receipt['test_log_sha256'],
@@ -697,7 +697,7 @@ class SourceAcceptanceReceiptTests(unittest.TestCase):
 
     def test_receipt_rejects_version_mismatch(self):
         fixture = self._receipt_fixture(version='1.3.1')
-        result = self._run_receipt(*fixture, version='2.0.0')
+        result = self._run_receipt(*fixture, version='2.1.0')
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(fixture[3].exists())
 
@@ -860,7 +860,7 @@ class ReleaseManifestReplayTests(unittest.TestCase):
         script.write_text(self.manifest, encoding='utf-8')
         env = dict(os.environ)
         env.update({
-            'VERSION': '2.0.0',
+            'VERSION': '2.1.0',
             'EXPECTED_SHA': 'c46025e0d66c9ce0a9912092a505f0a22d4a4e1b',
             'V13_BASELINE_TAG_OBJECT': 'test-v1.3.0-tag-object',
             'V13_BASELINE_COMMIT': 'test-v1.3.0-commit',
@@ -888,7 +888,7 @@ class ReleaseManifestReplayTests(unittest.TestCase):
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         acceptance = manifest['runtime_acceptance']
-        self.assertEqual(manifest['version'], '2.0.0')
+        self.assertEqual(manifest['version'], '2.1.0')
         self.assertEqual(manifest['commit'], 'c46025e0d66c9ce0a9912092a505f0a22d4a4e1b')
         self.assertEqual(acceptance['comparisons'], self._expected_comparisons())
         self.assertEqual(acceptance['coverage']['status'], 'PASS')
@@ -906,7 +906,7 @@ class ReleaseManifestReplayTests(unittest.TestCase):
         self.assertEqual(
             acceptance['candidate_runtime_sha256'],
             hashlib.sha256(
-                (self.dist / 'goujian-strategy-slides-v2.0.0.zip').read_bytes()).hexdigest())
+                (self.dist / 'goujian-strategy-slides-v2.1.0.zip').read_bytes()).hexdigest())
 
     def test_manifest_block_rejects_a_missing_required_comparison(self):
         def mutate(report):

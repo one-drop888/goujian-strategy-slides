@@ -86,3 +86,64 @@ test('the operating spec is a named benchmark with an editable journey',()=>{
   assert.ok(example.slides.some(x=>x.type==='customer-journey'));
   assert.equal(plan({intents:['按同比绘制瀑布图']})[0].type,'table');
 });
+
+const annual=require('../skill/examples/annual-compound.json');
+const {review:reviewBrief}=require('../core/semantics/narrative');
+test('short annual report preserves uncertainty and returns a usable panel allocation',()=>{
+  const context={purpose:'年度述职',pages:2,minutes:3};
+  const {storyline,decision,plan:pages}=plan({context,intents:[
+    {relation:'cause'},{relation:'time',basis:'schedule',panels:annual.slides[1].panels}]});
+  assert.equal(storyline,'annual-review');
+  assert.equal(decision,false);
+  assert.equal(pages[0].type,'table');
+  assert.equal(pages[1].compound.primary,'phases');
+  assert.throws(()=>plan({context,intents:[{panels:annual.slides[1].panels}]}),/basis/);
+  assert.throws(()=>plan({handoff:{question:'Q'}}),/facts/);
+  assert.deepEqual(validateDeck(annual),[]);
+  for(const mutate of [
+    s=>s.narrative.claims[0].parent_id='sample',
+    s=>s.narrative.claims[2].status='已验证',
+    s=>s.slides[0].compound.primary='missing',
+    s=>s.slides[1].panels[0].basis=''
+  ]){
+    const s=structuredClone(annual);mutate(s);
+    assert.ok(validateDeck(s).length);
+  }
+});
+test('compound capacity fails closed and preserves panel order',()=>{
+  const {layoutCompound}=require('../core/renderer/compositions/compound');
+  const slide=structuredClone(annual.slides[1]);
+  const boxes=()=>layoutCompound(slide,{x:0,y:0,w:12,h:5},{bodySize:16,tableSize:14,cjk:'Noto Sans CJK SC'},.25);
+  const [primary,table,note]=boxes();
+  assert.ok(primary.y+primary.h<table.y&&table.x+table.w<note.x);
+  slide.panels[0].steps[0]='x'.repeat(150);
+  assert.throws(boxes,/capacity/);
+});
+test('local edits retain chart, wording, scope and locks',()=>{
+  const current=structuredClone(annual);
+  const brief={audience:'A',mode:'analysis',pages:annual.narrative.nodes.map(n=>({
+    slide:n.slide,topic:n.question,adds:n.role})),edit:{allow:['/slides/1/takeaway']}};
+  current.slides[1].takeaway+=' ';
+  assert.equal(reviewBrief(current,brief,annual).status,'CHECKED');
+  assert.equal(reviewBrief(current,{...brief,memory:{locked:brief.edit.allow}},annual).status,'FAIL');
+  current.slides[0].panels[0].series[0].values[0]++;
+  assert.equal(reviewBrief(current,brief,annual).status,'FAIL');
+});
+test('external recommendations and independent wording review stay private',()=>{
+  const handoff={question:'Q',facts:['a'],evidence:['e'],definitions:[],estimates:['b'],options:[],risks:[],actions:['c']};
+  const result=plan({handoff});
+  assert.equal(result.review.estimates[0].status,'正在研究测算');
+  assert.ok(result.plan.at(-1).sources.includes('actions'));
+  assert.ok(validateDeck({...annual,handoff}).length);
+  const readings=annual.narrative.claims.map(c=>{
+    const {slide,pointer}=annual.narrative.evidence.find(e=>e.id===c.evidence_ids[0]).bindings[0];
+    const text=pointer.slice(1).split('/').reduce((v,k)=>v[k],annual.slides[slide-1]);
+    return {claim_id:c.id,slide,pointer,text,status:c.status,contributor:c.contributor};
+  });
+  const brief={audience:'A',mode:'analysis',readings,pages:annual.narrative.nodes.map(n=>({
+    slide:n.slide,topic:n.question,adds:n.role}))};
+  assert.equal(reviewBrief(annual,brief).status,'CHECKED');
+  readings[0].contributor='个人';
+  readings.at(-1).status='已完成';
+  assert.equal(reviewBrief(annual,brief).errors.length,2);
+});

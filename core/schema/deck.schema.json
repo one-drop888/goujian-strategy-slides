@@ -305,6 +305,10 @@
               "text"
             ],
             "properties": {
+              "level": {"enum":["business","project","case","capability","method","result","experiment","next"]},
+              "parent_id": {"type":"string","minLength":1},
+              "status": {"enum":["已完成","已承接","持续推进","已形成方案","尚未正式汇报","正在研究测算","探索阶段","已验证","计划开展"]},
+              "contributor": {"enum":["个人","团队","共同"]},
               "id": {
                 "type": "string",
                 "minLength": 1

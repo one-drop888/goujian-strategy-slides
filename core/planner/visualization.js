@@ -34,6 +34,7 @@ function match(intent){
 }
 function recommendArchetype(intent=''){return intent.trim()?match(intent)[0]:plain[0];}
 function plan(input){
+  if(input.context||input.handoff)return require("./context").contextual(input);
   if(!Array.isArray(input.intents)||!input.intents.length)throw Error('Provide intents[]');
   if(input.images!==undefined && typeof input.images!=='boolean')throw Error('images must be boolean');
   return input.intents.map((intent,i)=>{
@@ -81,6 +82,11 @@ module.exports={recommendArchetype,plan,review};
 if(require.main===module){
   try{
     const action=process.argv[2];
+    if(action==='--rules'){
+      const {scenes,relations,purposes}=require('./context');
+      console.log(JSON.stringify({scenes,relations,purposes},null,2));
+      return;
+    }
     if(!['--plan','--review'].includes(action))throw Error('Use --plan or --review with JSON on stdin');
     const input=JSON.parse(require('fs').readFileSync(0,'utf8'));
     console.log(JSON.stringify(action==='--plan'?plan(input):review(input),null,2));

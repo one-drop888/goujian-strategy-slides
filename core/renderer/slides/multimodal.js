@@ -16,6 +16,8 @@ function createMultimodalRenderers(pptx,style,spec,assets) {
   function panel(slide,p,b,s) {
     const scene=native({id:p.id,role:p.role||'evidence',provenance:p.provenance});
     if(!scene.provenance)delete scene.provenance;
+    if(['metric','stages','layers','loop'].includes(p.kind))
+      return require('../compositions/compound').diagram(slide,p,b,{C,F,text},pptx);
     if(p.kind==='image')return imagePanel(slide,p.asset_id,b,p.id);
     if(p.kind==='text') {
       text(slide,balancedWrap(p.text,F.cjk,F.bodySize+2,b.w).join('\n'),b.x,b.y+.1,b.w,b.h-.2,{fontSize:F.bodySize+2,bold:true,valign:'top',scene});return;
@@ -78,6 +80,11 @@ function createMultimodalRenderers(pptx,style,spec,assets) {
       if(!panels) {
         panels=s.asset_ids.map((id,i)=>({id:`image-${i}`,kind:'image',asset_id:id}));
         if(s.composition==='multimodal-split')panels.push({id:'interpretation',kind:'text',text:s.insight||s.body,provenance:{kind:'derived_insight',render_mode:'editable'}});
+      }
+      if(s.compound){
+        const boxes=require('../compositions/compound').layoutCompound(s,b,F,gap);
+        panels.forEach((p,i)=>panel(slide,p,boxes[i],s));
+        return finish(slide,s);
       }
       // Three frames in reading order. Keep documents at their natural aspect.
       if(style.style.editorial_layout && s.composition==='multimodal-gallery' &&

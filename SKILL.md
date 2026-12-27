@@ -1,7 +1,7 @@
 ---
 name: goujian-strategy-slides
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
 description: "专业AI PPT制作技能，适用于经营分析、战略规划、销售汇报、市场研究、项目复盘及技术方案等场景。结合结构化思考、证据分析、汇报叙事与可视化设计，辅助生成原生可编辑PPTX，并提供质量检查与视觉复核流程。"
 license: Apache-2.0
 ---
@@ -14,6 +14,15 @@ Think → Structure → Visualize → Build → Validate
 
 Build a structured argument using **Question → Evidence → Judgment → Action**.
 High information density ≠ high text density. Preserve the user's decision, evidence and uncertainty.
+
+## 汇报语境与复合图形
+
+先确认目的、受众、时间、页数和是否需要现场决策。述职区分我和团队，探索保留假设。用 `node core/planner/visualization.js --rules` 查看关系条件与备选。按[两页述职与契约](docs/V2.2.md)填写 panels、compound 和 narrative。缺少依据时保留事实。私有 brief 和研究交接留在仓库外。修改前读确认稿与本轮授权，交付前逐页核对状态、归属和渲染结果。
+
+```sh
+echo '{"context":{"purpose":"annual","pages":2,"decision":false}}' | node core/planner/visualization.js --plan
+node skill/scripts/build_deck.js skill/examples/annual-compound.json out/annual.pptx
+```
 
 ## 先选图，再复核 / Visual planning
 

@@ -15,6 +15,8 @@ function schemaErrors(name,data) {
 }
 function validateDeck(spec) {
   const errors=schemaErrors('deck',spec);
+  if(spec&&['brief','memory','handoff','readings'].some(k=>Object.hasOwn(spec,k)))
+    errors.push('Keep private planning and review inputs outside the deck');
   if(errors.length) return errors;
   try {spec=prepareDeckSemantics(spec).spec;}catch(error){return ['numeric semantics: '+error.message];}
   errors.push(...inspectNarrative(spec).errors.map(message=>'narrative: '+message));
@@ -53,6 +55,7 @@ function validateDeck(spec) {
     const fail=m=>errors.push(`slides[${i}]: ${m}`);
     try {
       const {renderer,slide:s}=resolveSlide(raw,ROOT);
+      if(s.compound||s.panels)require('../renderer/compositions/compound').checkCompound(s);
       if(!['cover','section'].includes(renderer)&&!s.title?.trim()) fail('title is required');
       if(s.dependencies!=null&&renderer!=='roadmap') fail('dependencies require the bounded roadmap graph; this slide type cannot silently linearize a cyclic business flow');
       const limits={summary:5,kpi:6,scorecard:7,process:6,funnel:6,timeline:7,matrix:14,hierarchy:5,action:6,risk:6,portfolio:4,pyramid:5};

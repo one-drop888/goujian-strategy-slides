@@ -1,6 +1,6 @@
 # Goujian Strategy Slides｜构见·战略演示
 
-## 2.2.0 · Visual Intelligence (candidate)
+## 2.2.0 · Visual Intelligence
 
 [Plan by audience and purpose](docs/V2.2.md), combine native evidence panels and check ownership and scoped revisions. Try the [two-page annual review](skill/examples/annual-compound.json).
 

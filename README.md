@@ -1,6 +1,6 @@
 # Goujian Strategy Slides｜构见·战略演示
 
-## 2.2.0 · Visual Intelligence（候选）
+## 2.2.0 · Visual Intelligence
 
 [汇报语境与视觉表达智能](docs/V2.2.md) 支持按目的规划、按证据组合原生图表、核对工作状态与贡献归属，并在局部修改中保留确认内容。可试用[两页年度述职](skill/examples/annual-compound.json)。保留 V2.1 CLI、主题与旧版输入。
 

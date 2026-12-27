@@ -1,0 +1,51 @@
+{
+  "title":"2026 年度述职｜客户服务运营","lang":"zh-CN","profile":"ocean-review","storyline":"annual-review",
+  "slides":[
+    {
+      "type":"image-evidence","section":"2026 年工作回顾",
+      "title":"团队全年复核 480 件工单，我负责抽检与问题分类",
+      "subtitle":"人工复核已完成，自动分类仍在试验。两项工作沿用同一套问题分类标准。",
+      "compound":{"primary":"trend","share":0.46},
+      "panels":[
+        {"kind":"chart","id":"trend","chartType":"column","labels":["一季度","二季度","三季度","四季度"],
+          "series":[{"name":"团队复核量","values":[90,110,130,150]}],"unit":"团队复核量（件）","period":"2026 年各季度","numberFormat":"0"},
+        {"kind":"metric","id":"sampling","value":"96 件","label":"我抽检的工单，占团队复核量的 20%"},
+        {"kind":"table","id":"work","headers":["工作","我的职责","进度"],"rows":[["工单复核","抽检与分类","已完成"],["新人培训","整理案例","持续推进"],["自动分类","核对误判","探索阶段"]]}
+      ],
+      "takeaway":"我把抽检中的误判案例整理成培训材料，也用这些案例检查自动分类结果。",
+      "source":"合成案例，2026 年复核台账。每件工单按首次复核季度计一次，抽检包含在复核总量内。"
+    },
+    {
+      "type":"image-evidence","section":"2027 年工作计划",
+      "title":"明年先核对自动分类的误判，再评估是否扩大试点",
+      "subtitle":"我计划与培训组共用一批工单，分别记录误判原因和新人容易混淆的类别。",
+      "compound":{"primary":"phases","axis":"rows","share":0.35},
+      "panels":[
+        {"id":"phases","kind":"stages","basis":"合成年度计划，按季度先后安排","steps":["一季度选样","二季度双人复核","三季度修订规则","四季度评估"]},
+        {"id":"owners","kind":"table","headers":["工作","责任人","计划产出"],"rows":[["误判复核","我","误判清单"],["案例试讲","培训组","学员反馈"],["试点评估","项目组","评估报告"]]},
+        {"id":"boundary","kind":"text","text":"项目组将比较人工和自动分类的误判率，同时记录复核耗时。"}
+      ],
+      "takeaway":"扩大试点的条件尚未确定，我会先提交误判清单，供项目组讨论。",
+      "source":"合成案例，2027 年工作计划草案。试点范围尚未获批。"
+    }
+  ],
+  "narrative":{
+    "objective":"说明团队工作、个人贡献及明年计划",
+    "nodes":[
+      {"slide":1,"role":"summary","question":"今年分别完成了什么？","claim_ids":["service","sample","trial"],"evidence_ids":["log","sampleLog","trialLog"]},
+      {"slide":2,"role":"detail","question":"明年如何验证？","transition":"从试验转向复核计划","claim_ids":["plan"],"evidence_ids":["draft"]}
+    ],
+    "claims":[
+      {"id":"service","text":"团队全年复核 480 件工单","level":"business","status":"已完成","contributor":"团队","evidence_ids":["log"]},
+      {"id":"sample","text":"我抽检 96 件","level":"project","parent_id":"service","status":"已完成","contributor":"个人","evidence_ids":["sampleLog"]},
+      {"id":"trial","text":"自动分类仍在试验","level":"experiment","parent_id":"service","status":"探索阶段","contributor":"共同","evidence_ids":["trialLog"]},
+      {"id":"plan","text":"计划复核误判后评估试点","kind":"RECOMMENDATION","level":"next","parent_id":"trial","status":"计划开展","contributor":"共同","evidence_ids":["draft"]}
+    ],
+    "evidence":[
+      {"id":"log","source_id":"synthetic-ledger","bindings":[{"slide":1,"pointer":"/title"}]},
+      {"id":"sampleLog","source_id":"synthetic-ledger","bindings":[{"slide":1,"pointer":"/panels/1/value"}]},
+      {"id":"trialLog","source_id":"synthetic-trial","bindings":[{"slide":1,"pointer":"/panels/2/rows/2/2"}]},
+      {"id":"draft","source_id":"synthetic-plan","bindings":[{"slide":2,"pointer":"/panels/0/steps/3"}]}
+    ]
+  }
+}

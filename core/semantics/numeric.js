@@ -322,7 +322,7 @@ const ALLOWED_TEXT_PATHS=[
   /^\/columns\/\d+\/(heading|value)$/,
   /^\/columns\/\d+\/points\/\d+(\/(text|title))?$/,
   /^\/series\/\d+\/name$/,
-  /^\/panels\/\d+\/(text)$/,
+  /^\/panels\/\d+\/(text|value|label|feedback|steps\/\d+)$/,
   /^\/panels\/\d+\/(headers|rows)\/\d+(\/\d+)?$/,
   /^\/decision_points\/\d+\/(title|note)$/,
   /^\/annotations\/\d+\/text$/,

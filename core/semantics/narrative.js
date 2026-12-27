@@ -86,6 +86,25 @@ function inspectNarrative(spec,{plan}={}) {
   }
   for(const [cid,claim] of claims) {
     text(claim.text,`claim ${cid}.text`);
+    if(claim.parent_id){
+      const seen=new Set([cid]);
+      let parent=claim.parent_id;
+      while(parent){
+        if(seen.has(parent)||!claims.has(parent)){issue('Invalid claim ancestry: '+cid);break;}
+        seen.add(parent);
+        parent=claims.get(parent).parent_id;
+      }
+    }
+    if(claim.level==='project'&&claims.get(claim.parent_id)?.level!=='business')issue('Project requires business parent: '+cid);
+    if(claim.level==='case'&&!['business','project'].includes(claims.get(claim.parent_id)?.level))issue('Case requires business or project: '+cid);
+    if(claim.level==='result'&&claim.status!=='已验证')issue('Verified result requires validation: '+cid);
+    if(claim.status){
+      if(!claim.contributor)issue('Specify contributor: '+cid);
+      if(['已验证','已完成'].includes(claim.status)&&!claim.evidence_ids?.length)issue('Bind result evidence: '+cid);
+      if(claim.level==='experiment'&&['已完成','已验证'].includes(claim.status))issue('Separate experiment from outcome: '+cid);
+      if(claim.level==='next'&&['已完成','已验证'].includes(claim.status))issue('Separate plan from outcome: '+cid);
+      notes.push([cid,claim.status,claim.contributor,'核对标题、正文与来源，保留进度和实际分工'].join(' · '));
+    }
     if(planClaims) {
       const source=planClaims.get(cid);
       if(!source||norm(source.text)!==norm(claim.text)||(claim.kind||claim.type||'FACT')!==source.type)issue(`claim ${cid} does not match the validated reasoning plan`);
@@ -299,6 +318,35 @@ function review(spec, brief, previous) {
     }
     changes.push(...changedPaths(previous,spec));
     for (const p of changes) if (!edit.allow.includes(p)) errors.push('Unexpected edit: ' + p);
+  }
+  // Compare the reviewed reading of the actual wording with the evidence state.
+  if(brief.readings!==undefined){
+    requireThat(Array.isArray(brief.readings),'Expected readings');
+    const reviewed=new Set();
+    for(const reading of brief.readings){
+      const claim=spec.narrative.claims.find(c=>c.id===reading.claim_id);
+      const node=nodes.find(n=>n.slide===reading.slide);
+      requireThat(claim?.status&&node?.claim_ids.includes(claim.id)&&allowedTextPath(reading.pointer),'Invalid reading');
+      const actual=getPointer(spec.slides[reading.slide-1],reading.pointer);
+      if(!filled(actual)||actual!==reading.text||claim.status!==reading.status||claim.contributor!==reading.contributor)
+        errors.push('Review wording and ownership: '+claim.id);
+      reviewed.add(claim.id);
+    }
+    for(const claim of spec.narrative.claims)
+      if(claim.status&&!reviewed.has(claim.id))errors.push('Missing reading: '+claim.id);
+  }
+  if(brief.memory){
+    const {locked=[],confirmed=[],choices=[],preferences=[],forbidden=[],requests=[]}=brief.memory;
+    for(const group of [locked,confirmed,choices,preferences,forbidden,requests])
+      requireThat(Array.isArray(group)&&group.every(filled),'Expected private string lists');
+    for(const path of locked){
+      requireThat(previous,'Locked paths require a baseline');
+      if(!equal(getPointer(spec,path),getPointer(previous,path)))errors.push('Locked content changed: '+path);
+    }
+    for(const [i,slide] of spec.slides.entries()){
+      const content=JSON.stringify(slide);
+      if(forbidden.some(term=>content.includes(term)))errors.push('Private exclusion on slide '+(i+1));
+    }
   }
   const pending = checkDisposition(candidates,brief.keep ?? []);
   return {status:errors.length ? 'FAIL' : pending.length ? 'REVIEW' : 'CHECKED',

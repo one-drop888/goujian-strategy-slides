@@ -1,5 +1,9 @@
 # Goujian Strategy Slides｜构见·战略演示
 
+## 2.2.0 · Visual Intelligence
+
+[汇报语境与视觉表达智能](docs/V2.2.md) 支持按目的规划、按证据组合原生图表、核对工作状态与贡献归属，并在局部修改中保留确认内容。可试用[两页年度述职](skill/examples/annual-compound.json)。保留 V2.1 CLI、主题与旧版输入。
+
 ## 2.1.0 · 商务视觉表达
 
 把完整的 [Runtime 安装包](https://github.com/one-drop888/goujian-strategy-slides/releases/latest) 交给 Agent。阅读 [SKILL.md](SKILL.md) 后先选图、再复核。选用 `ocean-review` 可突出主指标、按指定基准核对增减、把数量与占比放在同一页。可用[模拟稿](skill/examples/ocean-review.json)试跑，保留原有默认主题和入口。
